@@ -20,8 +20,7 @@ import { Sparkles } from 'lucide-react';
 
 export const App: React.FC = () => {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
-  const { isSyncing, initialize, categories, transactions } = useFinanceStore();
-
+const { isSyncing, initialize, syncWithServer, categories, transactions } = useFinanceStore();
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
 
   // Modals state
@@ -55,6 +54,27 @@ export const App: React.FC = () => {
       lenisRef.current = null;
     };
   }, []);
+
+
+// Add this useEffect in App.tsx, alongside your other effects
+useEffect(() => {
+  const handleVisibility = () => {
+    if (document.visibilityState === 'visible') {
+      initialize(); // re-fetch fresh data from server
+    }
+  };
+  document.addEventListener('visibilitychange', handleVisibility);
+  return () => document.removeEventListener('visibilitychange', handleVisibility);
+}, [initialize]);
+useEffect(() => {
+  const interval = setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      syncWithServer();
+    }
+  }, 30000);
+  return () => clearInterval(interval);
+}, [syncWithServer]);
+
 
   // Initialize store on mount or auth change
   useEffect(() => {

@@ -140,7 +140,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       });
     }
 
-    // 2. Perform background sync check with server
+    // 2. Always fetch fresh data from server (no skip logic)
     await get().syncWithServer();
   },
 
@@ -150,20 +150,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
       const headers = { Authorization: `Bearer ${token}` };
 
-      // Step A: Check server last modified timestamp
-      const checkRes = await apiFetch('/api/sync-check', { headers });
-      if (checkRes.ok) {
-        const { lastModifiedAt } = await checkRes.json();
-        const currentLocal = get().lastSyncedAt;
-
-        // If local cache is fresh and data exists, skip full sync!
-        if (currentLocal && lastModifiedAt <= currentLocal && get().transactions.length > 0) {
-          set({ isSyncing: false, isLoading: false });
-          return;
-        }
-      }
-
-      // Step B: Fetch full sync from server
+      // Always fetch full sync — removed the timestamp skip gate
       const fullRes = await apiFetch('/api/full-sync', { headers });
       if (fullRes.ok) {
         const data = await fullRes.json();
@@ -772,7 +759,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
               description: action.payload.description || action.title,
               tags: action.payload.tags || ['ai-added'],
             });
-            return { success: true, message: `Successfully added expense of ₹${action.payload.amount} for ${action.payload.description || 'items'}.` };
+            return { success: true, message: `Successfully added expense of \u20b9${action.payload.amount} for ${action.payload.description || 'items'}.` };
           }
           break;
         }
@@ -873,7 +860,8 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     }
     return { success: false, message: 'Failed to execute proposed action.' };
   },
-    resetStore: () => {
+
+  resetStore: () => {
     localStorage.removeItem(CACHE_KEY);
     set({
       user: null,
@@ -889,5 +877,4 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       error: null,
     });
   },
-
-}));
+}));  
