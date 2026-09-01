@@ -1,15 +1,7 @@
 import { create } from 'zustand';
 import {
-  User,
-  Category,
-  Transaction,
-  Subscription,
-  Lending,
-  Todo,
-  Goal,
-  Subcategory,
-  PaymentMode,
-  ProposedAiAction,
+  User, Category, Transaction, Subscription, Lending, Todo, Goal,
+  Subcategory, PaymentMode, ProposedAiAction,
 } from '../types.js';
 import { apiFetch } from '../lib/api.js';
 
@@ -39,45 +31,27 @@ interface FinanceState {
   isSyncing: boolean;
   error: string | null;
   resetStore: () => void;
-
-  // Actions
   initialize: () => Promise<void>;
   syncWithServer: () => Promise<void>;
-
-  // Category & Subcategory
   addSubcategory: (categoryId: string, name: string) => Promise<{ subcategory?: Subcategory; error?: string }>;
   deleteSubcategory: (categoryId: string, subcategoryId: string) => Promise<boolean>;
-
-  // Expense / Transactions
   addTransaction: (tx: Omit<Transaction, 'id' | 'createdAt' | 'updatedAt' | 'userId'>) => Promise<void>;
   updateTransaction: (id: string, updates: Partial<Transaction>) => Promise<void>;
   deleteTransaction: (id: string) => Promise<void>;
-
-  // Subscriptions
   addSubscription: (sub: Omit<Subscription, 'id' | 'createdAt' | 'updatedAt' | 'userId'>) => Promise<void>;
   updateSubscription: (id: string, updates: Partial<Subscription>) => Promise<void>;
   deleteSubscription: (id: string) => Promise<void>;
-
-  // Lendings
   addLending: (lending: Omit<Lending, 'id' | 'createdAt' | 'userId'>) => Promise<void>;
   updateLending: (id: string, updates: Partial<Lending>) => Promise<void>;
   deleteLending: (id: string) => Promise<void>;
   payLendingInstallment: (id: string) => Promise<void>;
-
-  // Todos
   addTodo: (todo: Omit<Todo, 'id' | 'createdAt' | 'updatedAt' | 'userId'>) => Promise<void>;
   toggleTodo: (id: string, isDone: boolean) => Promise<void>;
   deleteTodo: (id: string) => Promise<void>;
-
-  // Goals
   addGoal: (goal: Omit<Goal, 'id' | 'createdAt' | 'userId'>) => Promise<void>;
   updateGoal: (id: string, updates: Partial<Goal>) => Promise<void>;
   deleteGoal: (id: string) => Promise<void>;
-
-  // User
   updateUserBudget: (monthlyBudget: number | null) => Promise<void>;
-
-  // AI Actions Execution
   executeAiAction: (action: ProposedAiAction) => Promise<{ success: boolean; message: string }>;
 }
 
@@ -94,14 +68,8 @@ function loadCache(): CacheStructure | null {
 function saveCache(data: Partial<CacheStructure>) {
   try {
     const existing = loadCache() || {
-      user: null,
-      categories: [],
-      transactions: [],
-      subscriptions: [],
-      lendings: [],
-      todos: [],
-      goals: [],
-      lastSyncedAt: 0,
+      user: null, categories: [], transactions: [], subscriptions: [],
+      lendings: [], todos: [], goals: [], lastSyncedAt: 0,
     };
     const updated = { ...existing, ...data };
     localStorage.setItem(CACHE_KEY, JSON.stringify(updated));
@@ -124,7 +92,6 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
   error: null,
 
   initialize: async () => {
-    // 1. Load local cache first for instant rendering
     const cached = loadCache();
     if (cached) {
       set({
@@ -139,8 +106,6 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
         isLoading: false,
       });
     }
-
-    // 2. Always fetch fresh data from server (no skip logic)
     await get().syncWithServer();
   },
 
@@ -150,7 +115,6 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
       const headers = { Authorization: `Bearer ${token}` };
 
-      // Always fetch full sync — removed the timestamp skip gate
       const fullRes = await apiFetch('/api/full-sync', { headers });
       if (fullRes.ok) {
         const data = await fullRes.json();
@@ -167,7 +131,6 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
           isLoading: false,
           isSyncing: false,
         });
-
         saveCache({
           user: data.user,
           categories: data.categories,
@@ -187,7 +150,6 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     }
   },
 
-  // Category & Subcategory
   addSubcategory: async (categoryId: string, name: string) => {
     try {
       const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
@@ -200,7 +162,6 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
           return { error: `Subcategory "${name.trim()}" already exists in ${cat.name}!` };
         }
       }
-
       const res = await apiFetch(`/api/categories/${categoryId}/subcategories`, {
         method: 'POST',
         headers: {
@@ -209,16 +170,12 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
         },
         body: JSON.stringify({ name: name.trim() }),
       });
-
       if (res.ok) {
         const newSub: Subcategory = await res.json();
         set((state) => {
           const updatedCats = state.categories.map((c) => {
             if (c.id === categoryId) {
-              return {
-                ...c,
-                subcategories: [...c.subcategories, newSub],
-              };
+              return { ...c, subcategories: [...c.subcategories, newSub] };
             }
             return c;
           });
@@ -237,7 +194,6 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
   },
 
   deleteSubcategory: async (categoryId: string, subcategoryId: string) => {
-    // Optimistically remove subcategory from state immediately
     set((state) => {
       const updatedCats = state.categories.map((c) => ({
         ...c,
@@ -246,15 +202,12 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       saveCache({ categories: updatedCats });
       return { categories: updatedCats };
     });
-
     try {
       const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
       const targetCatId = categoryId || 'cat_1';
       await apiFetch(`/api/categories/${targetCatId}/subcategories/${subcategoryId}`, {
         method: 'DELETE',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       });
     } catch (err) {
       console.error('Failed to sync subcategory deletion to server', err);
@@ -262,15 +215,12 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     return true;
   },
 
-  // Expense / Transactions
   addTransaction: async (tx) => {
     const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
     const tempId = `tx_temp_${Date.now()}`;
     const user = get().user;
-
     const cat = get().categories.find((c) => c.id === tx.categoryId);
     const sub = cat?.subcategories.find((s) => s.id === tx.subcategoryId);
-
     const optimisticTx: Transaction = {
       ...tx,
       id: tempId,
@@ -281,14 +231,11 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
-
-    // Optimistic Update
     set((state) => {
       const updated = [optimisticTx, ...state.transactions];
       saveCache({ transactions: updated, lastSyncedAt: Date.now() });
       return { transactions: updated, lastSyncedAt: Date.now() };
     });
-
     try {
       const res = await apiFetch('/api/transactions', {
         method: 'POST',
@@ -313,13 +260,11 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
   updateTransaction: async (id, updates) => {
     const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
-
     set((state) => {
       const updated = state.transactions.map((t) => (t.id === id ? { ...t, ...updates } : t));
       saveCache({ transactions: updated, lastSyncedAt: Date.now() });
       return { transactions: updated, lastSyncedAt: Date.now() };
     });
-
     try {
       await apiFetch(`/api/transactions/${id}`, {
         method: 'PUT',
@@ -336,13 +281,11 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
   deleteTransaction: async (id) => {
     const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
-
     set((state) => {
       const updated = state.transactions.filter((t) => t.id !== id);
       saveCache({ transactions: updated, lastSyncedAt: Date.now() });
       return { transactions: updated, lastSyncedAt: Date.now() };
     });
-
     try {
       await apiFetch(`/api/transactions/${id}`, {
         method: 'DELETE',
@@ -353,13 +296,11 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     }
   },
 
-  // Subscriptions
   addSubscription: async (sub) => {
     const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
     const user = get().user;
     const cat = get().categories.find((c) => c.id === sub.categoryId);
     const subCat = cat?.subcategories.find((s) => s.id === sub.subcategoryId);
-
     const tempId = `subscr_temp_${Date.now()}`;
     const optimisticSub: Subscription = {
       ...sub,
@@ -370,13 +311,11 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
-
     set((state) => {
       const updated = [optimisticSub, ...state.subscriptions];
       saveCache({ subscriptions: updated, lastSyncedAt: Date.now() });
       return { subscriptions: updated, lastSyncedAt: Date.now() };
     });
-
     try {
       const res = await apiFetch('/api/subscriptions', {
         method: 'POST',
@@ -401,13 +340,11 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
   updateSubscription: async (id, updates) => {
     const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
-
     set((state) => {
       const updated = state.subscriptions.map((s) => (s.id === id ? { ...s, ...updates } : s));
       saveCache({ subscriptions: updated, lastSyncedAt: Date.now() });
       return { subscriptions: updated, lastSyncedAt: Date.now() };
     });
-
     try {
       await apiFetch(`/api/subscriptions/${id}`, {
         method: 'PUT',
@@ -424,13 +361,11 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
   deleteSubscription: async (id) => {
     const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
-
     set((state) => {
       const updated = state.subscriptions.filter((s) => s.id !== id);
       saveCache({ subscriptions: updated, lastSyncedAt: Date.now() });
       return { subscriptions: updated, lastSyncedAt: Date.now() };
     });
-
     try {
       await apiFetch(`/api/subscriptions/${id}`, {
         method: 'DELETE',
@@ -441,24 +376,20 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     }
   },
 
-  // Lendings
   addLending: async (lending) => {
     const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
     const tempId = `lend_temp_${Date.now()}`;
-
     const optimisticLending: Lending = {
       ...lending,
       id: tempId,
       userId: get().user?.id || 'usr_demo',
       createdAt: new Date().toISOString(),
     };
-
     set((state) => {
       const updated = [optimisticLending, ...state.lendings];
       saveCache({ lendings: updated, lastSyncedAt: Date.now() });
       return { lendings: updated, lastSyncedAt: Date.now() };
     });
-
     try {
       const res = await apiFetch('/api/lendings', {
         method: 'POST',
@@ -483,13 +414,11 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
   updateLending: async (id, updates) => {
     const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
-
     set((state) => {
       const updated = state.lendings.map((l) => (l.id === id ? { ...l, ...updates } : l));
       saveCache({ lendings: updated, lastSyncedAt: Date.now() });
       return { lendings: updated, lastSyncedAt: Date.now() };
     });
-
     try {
       await apiFetch(`/api/lendings/${id}`, {
         method: 'PUT',
@@ -506,13 +435,11 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
   deleteLending: async (id) => {
     const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
-
     set((state) => {
       const updated = state.lendings.filter((l) => l.id !== id);
       saveCache({ lendings: updated, lastSyncedAt: Date.now() });
       return { lendings: updated, lastSyncedAt: Date.now() };
     });
-
     try {
       await apiFetch(`/api/lendings/${id}`, {
         method: 'DELETE',
@@ -525,7 +452,6 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
   payLendingInstallment: async (id) => {
     const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
-
     set((state) => {
       const updated = state.lendings.map((l) => {
         if (l.id === id) {
@@ -544,7 +470,6 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       saveCache({ lendings: updated, lastSyncedAt: Date.now() });
       return { lendings: updated, lastSyncedAt: Date.now() };
     });
-
     try {
       await apiFetch(`/api/lendings/${id}/installment`, {
         method: 'POST',
@@ -555,11 +480,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     }
   },
 
-  // Todos
   addTodo: async (todo) => {
     const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
     const tempId = `todo_temp_${Date.now()}`;
-
     const optimisticTodo: Todo = {
       ...todo,
       id: tempId,
@@ -567,13 +490,11 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
-
     set((state) => {
       const updated = [optimisticTodo, ...state.todos];
       saveCache({ todos: updated, lastSyncedAt: Date.now() });
       return { todos: updated, lastSyncedAt: Date.now() };
     });
-
     try {
       const res = await apiFetch('/api/todos', {
         method: 'POST',
@@ -598,13 +519,11 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
   toggleTodo: async (id, isDone) => {
     const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
-
     set((state) => {
       const updated = state.todos.map((t) => (t.id === id ? { ...t, isDone } : t));
       saveCache({ todos: updated, lastSyncedAt: Date.now() });
       return { todos: updated, lastSyncedAt: Date.now() };
     });
-
     try {
       await apiFetch(`/api/todos/${id}`, {
         method: 'PUT',
@@ -621,13 +540,11 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
   deleteTodo: async (id) => {
     const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
-
     set((state) => {
       const updated = state.todos.filter((t) => t.id !== id);
       saveCache({ todos: updated, lastSyncedAt: Date.now() });
       return { todos: updated, lastSyncedAt: Date.now() };
     });
-
     try {
       await apiFetch(`/api/todos/${id}`, {
         method: 'DELETE',
@@ -638,24 +555,20 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     }
   },
 
-  // Goals
   addGoal: async (goal) => {
     const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
     const tempId = `goal_temp_${Date.now()}`;
-
     const optimisticGoal: Goal = {
       ...goal,
       id: tempId,
       userId: get().user?.id || 'usr_demo',
       createdAt: new Date().toISOString(),
     };
-
     set((state) => {
       const updated = [optimisticGoal, ...state.goals];
       saveCache({ goals: updated, lastSyncedAt: Date.now() });
       return { goals: updated, lastSyncedAt: Date.now() };
     });
-
     try {
       const res = await apiFetch('/api/goals', {
         method: 'POST',
@@ -680,13 +593,11 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
   updateGoal: async (id, updates) => {
     const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
-
     set((state) => {
       const updated = state.goals.map((g) => (g.id === id ? { ...g, ...updates } : g));
       saveCache({ goals: updated, lastSyncedAt: Date.now() });
       return { goals: updated, lastSyncedAt: Date.now() };
     });
-
     try {
       await apiFetch(`/api/goals/${id}`, {
         method: 'PUT',
@@ -703,13 +614,11 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
   deleteGoal: async (id) => {
     const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
-
     set((state) => {
       const updated = state.goals.filter((g) => g.id !== id);
       saveCache({ goals: updated, lastSyncedAt: Date.now() });
       return { goals: updated, lastSyncedAt: Date.now() };
     });
-
     try {
       await apiFetch(`/api/goals/${id}`, {
         method: 'DELETE',
@@ -720,16 +629,13 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     }
   },
 
-  // User
   updateUserBudget: async (monthlyBudget) => {
     const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
-
     set((state) => {
       const updatedUser = state.user ? { ...state.user, monthlyBudget } : null;
       saveCache({ user: updatedUser });
       return { user: updatedUser };
     });
-
     try {
       await apiFetch('/api/auth/budget', {
         method: 'PATCH',
@@ -744,7 +650,6 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     }
   },
 
-  // AI Actions Execution
   executeAiAction: async (action: ProposedAiAction) => {
     try {
       switch (action.actionType) {
@@ -759,7 +664,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
               description: action.payload.description || action.title,
               tags: action.payload.tags || ['ai-added'],
             });
-            return { success: true, message: `Successfully added expense of \u20b9${action.payload.amount} for ${action.payload.description || 'items'}.` };
+            return { success: true, message: `Successfully added expense of ₹${action.payload.amount} for ${action.payload.description || 'items'}.` };
           }
           break;
         }
@@ -877,4 +782,4 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       error: null,
     });
   },
-}));  
+}));
