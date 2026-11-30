@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import Lenis from 'lenis';
 import { useAuth } from './context/AuthContext.js';
 import { useFinanceStore } from './store/useFinanceStore.js';
-import { Navbar, ActiveTab } from './components/Navbar.js';
+import { Navbar, ActiveTab, workspacePages } from './components/Navbar.js';
 import { DashboardSummary } from './components/DashboardSummary.js';
 import { ExpenseTracker } from './components/ExpenseTracker.js';
 import { SubscriptionsManager } from './components/SubscriptionsManager.js';
@@ -13,10 +12,7 @@ import { GeminiExpenseChatbot } from './components/GeminiExpenseChatbot.js';
 import { ExcelImportExportModals } from './components/ExcelImportExportModals.js';
 import { DashboardSkeleton } from './components/Skeletons.js';
 import { AuthModal } from './components/AuthModal.js';
-import { QuickCommandDock } from './components/QuickCommandDock.js';
-import { CustomSubcategoryModal } from './components/CustomSubcategoryModal.js';
-import { BudgetSettingsModal } from './components/BudgetSettingsModal.js';
-import { Sparkles } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Wallet } from 'lucide-react';
 
 export const App: React.FC = () => {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
@@ -27,32 +23,10 @@ export const App: React.FC = () => {
   const [isOpenAddExpenseModal, setIsOpenAddExpenseModal] = useState(false);
   const [isOpenExportModal, setIsOpenExportModal] = useState(false);
   const [isOpenImportModal, setIsOpenImportModal] = useState(false);
-  const [isOpenAuthModal, setIsOpenAuthModal] = useState(false);
-  const [isOpenSubcategoryModal, setIsOpenSubcategoryModal] = useState(false);
-  const [isOpenBudgetModal, setIsOpenBudgetModal] = useState(false);
-
-  const lenisRef = React.useRef<Lenis | null>(null);
-
-  useEffect(() => {
-    const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
-    });
-    lenisRef.current = lenis;
-
-    function raf(time: number) {
-      lenis.raf(time);
-      requestAnimationFrame(raf);
-    }
-
-    requestAnimationFrame(raf);
-
-    return () => {
-      lenis.destroy();
-      lenisRef.current = null;
-    };
-  }, []);
+  const openAddExpense = () => {
+    setActiveTab('expenses');
+    setIsOpenAddExpenseModal(true);
+  };
 
   useEffect(() => {
     const handleVisibility = () => {
@@ -81,16 +55,13 @@ export const App: React.FC = () => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(0, { immediate: true });
-    }
   }, [activeTab]);
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#000000] text-white flex flex-col items-center justify-center p-4">
+      <div className="min-h-screen bg-[var(--canvas)] text-white flex flex-col items-center justify-center p-4">
         <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/10 flex items-center justify-center animate-pulse mb-3">
-          <Sparkles className="w-6 h-6 text-white" />
+          <Wallet className="w-6 h-6 text-white" />
         </div>
         <p className="text-xs font-semibold text-gray-400">Loading ExpenseAI...</p>
       </div>
@@ -99,44 +70,48 @@ export const App: React.FC = () => {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-[#000000] text-white flex flex-col items-center justify-center p-4 relative">
-        <div className="mb-6 flex items-center gap-2">
-          <div className="p-2.5 rounded-2xl bg-white text-black font-bold">
-            <Sparkles className="w-6 h-6" />
+      <main className="auth-layout">
+        <section className="auth-intro">
+          <div className="workspace-brand"><span className="brand-mark"><Wallet size={22} /></span><span>Expense<span className="brand-accent">AI</span></span></div>
+          <div className="auth-copy">
+            <h1>Know where <br />your money goes.</h1>
+            <p>Track spending, review past months, and plan what comes next.</p>
           </div>
-          <span className="text-2xl font-extrabold tracking-tight text-white">
-            Expense<span className="text-gray-400">AI</span>
-          </span>
-        </div>
-        <AuthModal />
-      </div>
+          <div className="auth-motif" aria-hidden="true" />
+        </section>
+        <div className="auth-form"><AuthModal /></div>
+      </main>
     );
   }
 
+  const page = workspacePages[activeTab];
+  const month = new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+
   return (
-    <div className="min-h-screen bg-[#000000] text-white font-sans selection:bg-white selection:text-black pb-24 relative">
-      <Navbar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        onOpenAuthModal={() => setIsOpenAuthModal(true)}
-      />
-
-      {isOpenAuthModal && <AuthModal onClose={() => setIsOpenAuthModal(false)} />}
-
-      <CustomSubcategoryModal isOpen={isOpenSubcategoryModal} onClose={() => setIsOpenSubcategoryModal(false)} />
-      <BudgetSettingsModal isOpen={isOpenBudgetModal} onClose={() => setIsOpenBudgetModal(false)} />
-
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+    <div className="workspace-shell">
+      <Navbar activeTab={activeTab} setActiveTab={setActiveTab} onAddExpense={openAddExpense} />
+      <main className="workspace-main" id="main-content">
+        <div className="workspace-topline">
+          <span>Personal finance <span aria-hidden="true">/</span> {page.label}</span>
+          <span><CalendarDays size={15} /> {month}</span>
+        </div>
+        <header className="page-heading">
+          <div>
+            <h1>{page.label}</h1>
+            <p>{page.description}</p>
+          </div>
+          {activeTab === 'dashboard' && (
+            <div className="page-actions">
+              <button className="secondary-button" onClick={() => setActiveTab('analytics')}>View analytics <ArrowUpRight size={16} /></button>
+            </div>
+          )}
+        </header>
         {isSyncing && transactions.length === 0 ? (
           <DashboardSkeleton />
         ) : (
           <>
             {activeTab === 'dashboard' && (
               <DashboardSummary
-                onOpenAddModal={() => {
-                  setActiveTab('expenses');
-                  setIsOpenAddExpenseModal(true);
-                }}
                 onOpenExportModal={() => setIsOpenExportModal(true)}
                 onOpenImportModal={() => setIsOpenImportModal(true)}
                 onNavigateToAi={() => setActiveTab('ai')}
@@ -162,18 +137,6 @@ export const App: React.FC = () => {
           </>
         )}
       </main>
-
-      <QuickCommandDock
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        onOpenAddModal={() => {
-          setActiveTab('expenses');
-          setIsOpenAddExpenseModal(true);
-        }}
-        onOpenSubcategoriesModal={() => setIsOpenSubcategoryModal(true)}
-        onOpenBudgetModal={() => setIsOpenBudgetModal(true)}
-        onOpenExportModal={() => setIsOpenExportModal(true)}
-      />
 
       <ExcelImportExportModals
         token={localStorage.getItem('pfinance_token') || 'demo_guest_token'}

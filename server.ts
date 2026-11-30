@@ -1,3 +1,4 @@
+import { DAY_MS, isReportDate, localDateKey } from './src/lib/reportDates.js';
 import express, { Request, Response, NextFunction } from 'express';
 import path from 'path';
 import bcrypt from 'bcryptjs';
@@ -627,36 +628,44 @@ async function startServer() {
 
   // ---------------- ANALYTICS ----------------
   app.get('/api/analytics', authenticateToken, asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const range = (req.query.range as 'weekly' | 'monthly' | 'yearly') || 'monthly';
+    const range = req.query.range ?? 'monthly';
+    const { startDate, endDate } = req.query;
+    if (range !== 'weekly' && range !== 'monthly' && range !== 'yearly' && range !== 'custom') {
+      return res.status(400).json({ error: 'Invalid analytics range.' });
+    }
+    if (range === 'custom' && (!isReportDate(startDate) || !isReportDate(endDate) || startDate > endDate)) {
+      return res.status(400).json({ error: 'Enter a valid start and end date in order.' });
+    }
     const transactions = await db.getTransactions(req.userId!);
 
     const now = new Date();
-    const todayStr = now.toISOString().split('T')[0];
+    const todayStr = localDateKey(now);
 
     // Filter transactions based on range
     let filteredTxs = [...transactions];
     let daysElapsed = 1;
 
-    if (range === 'weekly') {
+    if (range === 'custom' && isReportDate(startDate) && isReportDate(endDate)) {
+      filteredTxs = transactions.filter((t) => isReportDate(t.date) && t.date >= startDate && t.date <= endDate);
+      daysElapsed = (Date.parse(endDate) - Date.parse(startDate)) / DAY_MS + 1;
+    } else if (range === 'weekly') {
       const dayOfWeek = now.getDay() === 0 ? 7 : now.getDay(); // Monday=1, Sunday=7
       const monday = new Date(now);
       monday.setDate(now.getDate() - (dayOfWeek - 1));
       monday.setHours(0, 0, 0, 0);
 
-      const mondayStr = monday.toISOString().split('T')[0];
+      const mondayStr = localDateKey(monday);
       filteredTxs = transactions.filter((t) => t.date >= mondayStr && t.date <= todayStr);
       daysElapsed = dayOfWeek;
     } else if (range === 'monthly') {
-      const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+      const firstDayOfMonth = localDateKey(new Date(now.getFullYear(), now.getMonth(), 1));
       filteredTxs = transactions.filter((t) => t.date >= firstDayOfMonth && t.date <= todayStr);
       daysElapsed = now.getDate();
     } else if (range === 'yearly') {
-      const firstDayOfYear = new Date(now.getFullYear(), 0, 1).toISOString().split('T')[0];
+      const firstDayOfYear = localDateKey(new Date(now.getFullYear(), 0, 1));
       filteredTxs = transactions.filter((t) => t.date >= firstDayOfYear && t.date <= todayStr);
 
-      const startOfYear = new Date(now.getFullYear(), 0, 1);
-      const diffMs = now.getTime() - startOfYear.getTime();
-      daysElapsed = Math.max(1, Math.floor(diffMs / (1000 * 60 * 60 * 24)) + 1);
+      daysElapsed = (Date.parse(todayStr) - Date.parse(firstDayOfYear)) / DAY_MS + 1;
     }
 
     // Count available distinct months across all transactions to see if Yearly view should unlock (requires >= 12 months)
@@ -694,14 +703,42 @@ async function startServer() {
 
     // Trend Data
     const trendMap: Record<string, number> = {};
-    if (range === 'weekly') {
+    let trendGranularity: 'Daily' | 'Weekly' | 'Monthly' | 'Yearly' = 'Daily';
+    if (range === 'custom' && isReportDate(startDate) && isReportDate(endDate)) {
+      trendGranularity = daysElapsed <= 31 ? 'Daily' : daysElapsed <= 93 ? 'Weekly' : daysElapsed <= 730 ? 'Monthly' : 'Yearly';
+      const start = Date.parse(startDate);
+      const end = Date.parse(endDate);
+      const dateLabel = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+      const monthLabel = new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+      const bucket = (time: number) => {
+        const date = new Date(time);
+        if (trendGranularity === 'Yearly') return String(date.getUTCFullYear());
+        if (trendGranularity === 'Monthly') return monthLabel.format(date);
+        if (trendGranularity === 'Weekly') {
+          const first = start + Math.floor((time - start) / (7 * DAY_MS)) * 7 * DAY_MS;
+          return dateLabel.formatRange(first, Math.min(end, first + 6 * DAY_MS));
+        }
+        return dateLabel.format(date);
+      };
+
+      const cursor = new Date(start);
+      if (trendGranularity === 'Monthly') cursor.setUTCDate(1);
+      if (trendGranularity === 'Yearly') cursor.setUTCMonth(0, 1);
+      while (cursor.getTime() <= end) {
+        trendMap[bucket(cursor.getTime())] = 0;
+        if (trendGranularity === 'Yearly') cursor.setUTCFullYear(cursor.getUTCFullYear() + 1);
+        else if (trendGranularity === 'Monthly') cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+        else cursor.setUTCDate(cursor.getUTCDate() + (trendGranularity === 'Weekly' ? 7 : 1));
+      }
+      filteredTxs.forEach((t) => { trendMap[bucket(Date.parse(t.date))] += t.amount; });
+    } else if (range === 'weekly') {
       // Daily points for the week
       const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       const dayOfWeek = now.getDay() === 0 ? 7 : now.getDay();
       for (let i = 1; i <= 7; i++) {
         const d = new Date(now);
         d.setDate(now.getDate() - (dayOfWeek - i));
-        const dateStr = d.toISOString().split('T')[0];
+        const dateStr = localDateKey(d);
         trendMap[dayNames[i - 1]] = 0;
 
         filteredTxs.forEach((t) => {
@@ -711,6 +748,7 @@ async function startServer() {
         });
       }
     } else if (range === 'monthly') {
+      trendGranularity = 'Weekly';
       // Weekly points for the month (W1, W2, W3, W4)
       for (let w = 1; w <= 4; w++) {
         trendMap[`Week ${w}`] = 0;
@@ -721,6 +759,7 @@ async function startServer() {
         trendMap[`Week ${wIdx}`] += t.amount;
       });
     } else {
+      trendGranularity = 'Monthly';
       // Monthly points for the year
       const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       monthNames.forEach((m) => (trendMap[m] = 0));
@@ -776,6 +815,7 @@ async function startServer() {
 
     res.json({
       range,
+      trendGranularity,
       totalSpend,
       avgPerDay: Number(avgPerDay.toFixed(2)),
       avgPerWeek: Number(avgPerWeek.toFixed(2)),

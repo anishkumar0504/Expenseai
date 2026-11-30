@@ -297,7 +297,7 @@ export const SubscriptionsManager: React.FC = () => {
                   className="w-full px-3.5 py-2.5 glass-input text-xs font-medium mb-2 cursor-pointer"
                 >
                   {categories.map((c) => (
-                    <option key={c.id} value={c.id} className="bg-[#0A0A0F] text-[#F5F5F7]">
+                    <option key={c.id} value={c.id} className="bg-[var(--sidebar)] text-[#F5F5F7]">
                       {c.name}
                     </option>
                   ))}
@@ -309,7 +309,7 @@ export const SubscriptionsManager: React.FC = () => {
                   className="w-full px-3.5 py-2.5 glass-input text-xs font-medium cursor-pointer"
                 >
                   {selectedCategory?.subcategories.map((s) => (
-                    <option key={s.id} value={s.id} className="bg-[#0A0A0F] text-[#F5F5F7]">
+                    <option key={s.id} value={s.id} className="bg-[var(--sidebar)] text-[#F5F5F7]">
                       {s.name}
                     </option>
                   ))}
@@ -325,16 +325,16 @@ export const SubscriptionsManager: React.FC = () => {
                   onChange={(e) => setPaymentMode(e.target.value as PaymentMode)}
                   className="w-full px-3.5 py-2.5 glass-input text-xs font-medium cursor-pointer"
                 >
-                  <option value="UPI" className="bg-[#0A0A0F] text-[#F5F5F7]">
+                  <option value="UPI" className="bg-[var(--sidebar)] text-[#F5F5F7]">
                     UPI
                   </option>
-                  <option value="CREDIT_CARD" className="bg-[#0A0A0F] text-[#F5F5F7]">
+                  <option value="CREDIT_CARD" className="bg-[var(--sidebar)] text-[#F5F5F7]">
                     Credit Card
                   </option>
-                  <option value="DEBIT_CARD" className="bg-[#0A0A0F] text-[#F5F5F7]">
+                  <option value="DEBIT_CARD" className="bg-[var(--sidebar)] text-[#F5F5F7]">
                     Debit Card
                   </option>
-                  <option value="NETBANKING" className="bg-[#0A0A0F] text-[#F5F5F7]">
+                  <option value="NETBANKING" className="bg-[var(--sidebar)] text-[#F5F5F7]">
                     Netbanking
                   </option>
                 </select>

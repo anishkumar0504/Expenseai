@@ -157,7 +157,8 @@ export interface FullSyncResponse {
 }
 
 export interface AnalyticsSummary {
-  range: 'weekly' | 'monthly' | 'yearly';
+  range: 'weekly' | 'monthly' | 'yearly' | 'custom';
+  trendGranularity: 'Daily' | 'Weekly' | 'Monthly' | 'Yearly';
   totalSpend: number;
   avgPerDay: number;
   avgPerWeek: number;

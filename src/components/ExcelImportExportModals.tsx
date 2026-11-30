@@ -158,7 +158,7 @@ export const ExcelImportExportModals: React.FC<ExcelImportExportModalsProps> = (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
           <div
             data-lenis-prevent
-            className="w-full max-w-md bg-[#121212] border border-white/10 rounded-2xl p-6 text-white relative shadow-2xl max-h-[90vh] overflow-y-auto no-scrollbar"
+            className="w-full max-w-md bg-[var(--surface)] border border-white/10 rounded-2xl p-6 text-white relative shadow-2xl max-h-[90vh] overflow-y-auto no-scrollbar"
           >
             <button
               onClick={() => setIsOpenExport(false)}
@@ -186,7 +186,7 @@ export const ExcelImportExportModals: React.FC<ExcelImportExportModalsProps> = (
                     className={`py-2.5 rounded-xl font-bold border transition-colors ${
                       exportFormat === 'xlsx'
                         ? 'bg-white text-black font-bold border-white'
-                        : 'bg-[#181818] border-white/10 text-gray-400 hover:text-white'
+                        : 'bg-[var(--raised)] border-white/10 text-gray-400 hover:text-white'
                     }`}
                   >
                     Excel (.xlsx)
@@ -197,7 +197,7 @@ export const ExcelImportExportModals: React.FC<ExcelImportExportModalsProps> = (
                     className={`py-2.5 rounded-xl font-bold border transition-colors ${
                       exportFormat === 'csv'
                         ? 'bg-white text-black font-bold border-white'
-                        : 'bg-[#181818] border-white/10 text-gray-400 hover:text-white'
+                        : 'bg-[var(--raised)] border-white/10 text-gray-400 hover:text-white'
                     }`}
                   >
                     CSV (.csv)
@@ -212,11 +212,11 @@ export const ExcelImportExportModals: React.FC<ExcelImportExportModalsProps> = (
                 <select
                   value={exportRange}
                   onChange={(e) => setExportRange(e.target.value as any)}
-                  className="w-full px-3.5 py-2.5 bg-[#181818] border border-white/10 rounded-xl text-white text-xs focus:outline-none focus:border-white/30"
+                  className="w-full px-3.5 py-2.5 bg-[var(--raised)] border border-white/10 rounded-xl text-white text-xs focus:outline-none focus:border-white/30"
                 >
-                  <option value="all" className="bg-[#181818]">All Time ({transactions.length} records)</option>
-                  <option value="current_month" className="bg-[#181818]">Current Month Only</option>
-                  <option value="custom" className="bg-[#181818]">Custom Date Range</option>
+                  <option value="all" className="bg-[var(--raised)]">All Time ({transactions.length} records)</option>
+                  <option value="current_month" className="bg-[var(--raised)]">Current Month Only</option>
+                  <option value="custom" className="bg-[var(--raised)]">Custom Date Range</option>
                 </select>
               </div>
 
@@ -228,7 +228,7 @@ export const ExcelImportExportModals: React.FC<ExcelImportExportModalsProps> = (
                       type="date"
                       value={exportStartDate}
                       onChange={(e) => setExportStartDate(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#181818] border border-white/10 rounded-xl text-white text-xs focus:outline-none focus:border-white/30"
+                      className="w-full px-3 py-2 bg-[var(--raised)] border border-white/10 rounded-xl text-white text-xs focus:outline-none focus:border-white/30"
                     />
                   </div>
                   <div>
@@ -237,7 +237,7 @@ export const ExcelImportExportModals: React.FC<ExcelImportExportModalsProps> = (
                       type="date"
                       value={exportEndDate}
                       onChange={(e) => setExportEndDate(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#181818] border border-white/10 rounded-xl text-white text-xs focus:outline-none focus:border-white/30"
+                      className="w-full px-3 py-2 bg-[var(--raised)] border border-white/10 rounded-xl text-white text-xs focus:outline-none focus:border-white/30"
                     />
                   </div>
                 </div>
@@ -268,7 +268,7 @@ export const ExcelImportExportModals: React.FC<ExcelImportExportModalsProps> = (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
           <div
             data-lenis-prevent
-            className="w-full max-w-lg bg-[#121212] border border-white/10 rounded-2xl p-6 text-white relative shadow-2xl max-h-[90vh] overflow-y-auto no-scrollbar"
+            className="w-full max-w-lg bg-[var(--surface)] border border-white/10 rounded-2xl p-6 text-white relative shadow-2xl max-h-[90vh] overflow-y-auto no-scrollbar"
           >
             <button
               onClick={() => setIsOpenImport(false)}
@@ -285,7 +285,7 @@ export const ExcelImportExportModals: React.FC<ExcelImportExportModalsProps> = (
             </p>
 
             <div className="space-y-4 text-xs">
-              <div className="border-2 border-dashed border-white/20 hover:border-white/40 rounded-2xl p-6 text-center bg-[#181818] transition-all relative">
+              <div className="border-2 border-dashed border-white/20 hover:border-white/40 rounded-2xl p-6 text-center bg-[var(--raised)] transition-all relative">
                 <input
                   type="file"
                   accept=".xlsx, .xls, .csv"
@@ -307,7 +307,7 @@ export const ExcelImportExportModals: React.FC<ExcelImportExportModalsProps> = (
               {parsedRows.length > 0 && (
                 <div className="space-y-2">
                   <span className="text-gray-400 font-semibold block">Preview (First 3 rows):</span>
-                  <div className="max-h-36 overflow-y-auto space-y-1 bg-[#181818] p-2 rounded-xl border border-white/10">
+                  <div className="max-h-36 overflow-y-auto space-y-1 bg-[var(--raised)] p-2 rounded-xl border border-white/10">
                     {parsedRows.slice(0, 3).map((r, idx) => (
                       <div key={idx} className="flex justify-between text-[11px] text-gray-300 py-1 border-b border-white/5">
                         <span>{r.Date || r.date || 'Today'}</span>

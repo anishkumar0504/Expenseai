@@ -175,6 +175,7 @@ export const GeminiExpenseChatbot: React.FC = () => {
   const quickPrompts = [
     'Add ₹350 for Zepto grocery',
     'Add ₹240 for Swiggy Food',
+    'Compare my last 12 months',
     'How much spent on Food this month?',
     'Add goal Save ₹10,000 for iPhone',
     'Cancel Netflix subscription',
@@ -185,14 +186,14 @@ export const GeminiExpenseChatbot: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between pb-3 sm:pb-4 border-b border-white/10">
         <div className="flex items-center gap-3">
-          <div className="p-2 sm:p-2.5 rounded-2xl bg-white text-black">
+          <div className="p-2 sm:p-2.5 rounded-2xl bg-[var(--accent)] text-[var(--canvas)]">
             <Bot className="w-5 h-5 text-black" />
           </div>
           <div>
             <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
               ExpenseAI Assistant <Sparkles className="w-4 h-4 text-gray-300" />
             </h3>
-            <p className="text-[11px] sm:text-xs text-gray-400">Instant expense parsing & automated financial operations</p>
+            <p className="text-[11px] sm:text-xs text-gray-400">Spending analysis and expense management</p>
           </div>
         </div>
       </div>
@@ -223,7 +224,7 @@ export const GeminiExpenseChatbot: React.FC = () => {
                   className={`p-3.5 sm:p-4 rounded-2xl text-xs leading-relaxed ${
                     isUser
                       ? 'bg-white/10 border border-white/20 text-white'
-                      : 'bg-[#181818] border border-white/10 text-white'
+                      : 'bg-[var(--raised)] border border-white/10 text-white'
                   }`}
                 >
                   <p className="whitespace-pre-wrap">{msg.text}</p>
@@ -231,7 +232,7 @@ export const GeminiExpenseChatbot: React.FC = () => {
 
                 {/* Proposed Action Confirmation Card */}
                 {msg.proposedAction && !actionState && (
-                  <div className="p-3.5 sm:p-4 rounded-2xl bg-[#181818] border border-white/20 space-y-3">
+                  <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--raised)] border border-white/20 space-y-3">
                     <div className="flex items-center gap-2 text-white font-bold text-xs">
                       <AlertCircle className="w-4 h-4 text-amber-400" /> Action Confirmation Required
                     </div>
@@ -278,7 +279,7 @@ export const GeminiExpenseChatbot: React.FC = () => {
 
        {isLoading && (
   <div className="flex items-center gap-3">
-    <div className="p-3.5 rounded-2xl bg-[#181818] border border-white/10 text-xs text-gray-400 flex items-center gap-3">
+    <div className="p-3.5 rounded-2xl bg-[var(--raised)] border border-white/10 text-xs text-gray-400 flex items-center gap-3">
       <div className="flex items-center gap-1">
         <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce" style={{ animationDelay: '0ms' }} />
         <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce" style={{ animationDelay: '150ms' }} />

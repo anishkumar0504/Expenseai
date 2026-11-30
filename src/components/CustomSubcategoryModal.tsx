@@ -57,7 +57,7 @@ export const CustomSubcategoryModal: React.FC<CustomSubcategoryModalProps> = ({ 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-      <div className="w-full max-w-md bg-[#121212] border border-white/10 rounded-2xl p-6 shadow-2xl relative overflow-hidden text-white">
+      <div className="w-full max-w-md bg-[var(--surface)] border border-white/10 rounded-2xl p-6 shadow-2xl relative overflow-hidden text-white">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-white/10">
           <div className="flex items-center gap-2">
@@ -104,10 +104,10 @@ export const CustomSubcategoryModal: React.FC<CustomSubcategoryModalProps> = ({ 
                 setSuccessMessage(null);
                 setConfirmingDeleteId(null);
               }}
-              className="w-full px-3.5 py-2.5 bg-[#181818] border border-white/10 text-white rounded-xl text-xs font-medium cursor-pointer focus:outline-none focus:border-white/30"
+              className="w-full px-3.5 py-2.5 bg-[var(--raised)] border border-white/10 text-white rounded-xl text-xs font-medium cursor-pointer focus:outline-none focus:border-white/30"
             >
               {categories.map((cat) => (
-                <option key={cat.id} value={cat.id} className="bg-[#121212] text-white">
+                <option key={cat.id} value={cat.id} className="bg-[var(--surface)] text-white">
                   {cat.name} ({cat.subcategories.length} subcategories)
                 </option>
               ))}
@@ -129,7 +129,7 @@ export const CustomSubcategoryModal: React.FC<CustomSubcategoryModalProps> = ({ 
                   if (errorMessage) setErrorMessage(null);
                 }}
                 required
-                className="w-full pl-10 pr-4 py-2.5 bg-[#181818] border border-white/10 text-white rounded-xl text-xs font-medium focus:outline-none focus:border-white/30"
+                className="w-full pl-10 pr-4 py-2.5 bg-[var(--raised)] border border-white/10 text-white rounded-xl text-xs font-medium focus:outline-none focus:border-white/30"
               />
             </div>
           </div>

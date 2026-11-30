@@ -89,10 +89,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
+    <div className={onClose ? "fixed inset-0 z-50 grid place-items-center bg-black/80 p-4" : "w-full"}>
       <div
         data-lenis-prevent
-        className="w-full max-w-md bg-[#121212] border border-white/10 rounded-2xl p-6 md:p-8 text-white relative shadow-2xl max-h-[90vh] overflow-y-auto no-scrollbar"
+        className="w-full max-w-md bg-[var(--surface)] border border-white/10 rounded-2xl p-6 md:p-8 text-white relative shadow-2xl max-h-[90vh] overflow-y-auto"
       >
         {onClose && (
           <button
@@ -124,27 +124,29 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
           </div>
         )}
 
-        {/* REAL Google Sign-In Button — forces account picker */}
-        <div className="mb-4 flex justify-center">
-          <GoogleLogin
-            onSuccess={handleGoogleSuccess}
-            onError={() => setError('Google Sign-In failed')}
-            prompt="select_account"   // <-- Forces account picker every time
-            auto_select={false}       // <-- Prevents auto-login
-            useOneTap={false}
-            text="continue_with"
-            shape="rect"
-            width="320"
-          />
-        </div>
+        {import.meta.env.VITE_GOOGLE_CLIENT_ID && (
+          <>
+            <div className="mb-4 flex justify-center">
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={() => setError('Google Sign-In failed')}
+                auto_select={false}
+                useOneTap={false}
+                text="continue_with"
+                shape="rectangular"
+                width="240"
+              />
+            </div>
 
-        <div className="relative flex py-2 items-center mb-4">
-          <div className="flex-grow border-t border-white/10"></div>
-          <span className="flex-shrink mx-3 text-[10px] font-bold text-gray-500 uppercase tracking-widest">
-            or email
-          </span>
-          <div className="flex-grow border-t border-white/10"></div>
-        </div>
+            <div className="relative flex py-2 items-center mb-4">
+              <div className="flex-grow border-t border-white/10"></div>
+              <span className="flex-shrink mx-3 text-[10px] font-bold text-gray-500 uppercase tracking-widest">
+                or email
+              </span>
+              <div className="flex-grow border-t border-white/10"></div>
+            </div>
+          </>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
           {isSignUp && (
@@ -160,7 +162,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
                   placeholder="John Doe"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2.5 bg-[#181818] border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-white/30 text-xs"
+                  className="w-full pl-9 pr-4 py-2.5 bg-[var(--raised)] border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-white/30 text-xs"
                 />
               </div>
             </div>
@@ -178,7 +180,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full pl-9 pr-4 py-2.5 bg-[#181818] border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-white/30 text-xs"
+                className="w-full pl-9 pr-4 py-2.5 bg-[var(--raised)] border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-white/30 text-xs"
               />
             </div>
           </div>
@@ -196,7 +198,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-9 pr-4 py-2.5 bg-[#181818] border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-white/30 text-xs"
+                className="w-full pl-9 pr-4 py-2.5 bg-[var(--raised)] border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-white/30 text-xs"
               />
             </div>
           </div>

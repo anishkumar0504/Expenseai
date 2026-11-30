@@ -78,7 +78,7 @@ export const BudgetSettingsModal: React.FC<BudgetSettingsModalProps> = ({ isOpen
               onClick={() => setIsNoLimit(false)}
               className={`p-3.5 rounded-xl border text-left transition-all flex flex-col justify-between ${
                 !isNoLimit
-                  ? 'bg-violet-500/15 border-violet-500/50 text-[#F5F5F7] shadow-lg glow-violet'
+                  ? 'bg-violet-500/15 border-violet-500/50 text-[#F5F5F7] shadow-none glow-violet'
                   : 'bg-white/[0.02] border-white/10 text-[#8B8B94] hover:border-white/20'
               }`}
             >
@@ -94,7 +94,7 @@ export const BudgetSettingsModal: React.FC<BudgetSettingsModalProps> = ({ isOpen
               onClick={() => setIsNoLimit(true)}
               className={`p-3.5 rounded-xl border text-left transition-all flex flex-col justify-between ${
                 isNoLimit
-                  ? 'bg-cyan-500/15 border-cyan-500/50 text-[#F5F5F7] shadow-lg glow-cyan'
+                  ? 'bg-cyan-500/15 border-cyan-500/50 text-[#F5F5F7] shadow-none glow-cyan'
                   : 'bg-white/[0.02] border-white/10 text-[#8B8B94] hover:border-white/20'
               }`}
             >
@@ -154,7 +154,7 @@ export const BudgetSettingsModal: React.FC<BudgetSettingsModalProps> = ({ isOpen
             <button
               type="submit"
               disabled={isSaving}
-              className="px-5 py-2.5 rounded-xl gradient-positive text-white text-xs font-bold shadow-lg glow-violet hover:opacity-95 transition-all flex items-center gap-1.5 disabled:opacity-50"
+              className="px-5 py-2.5 rounded-xl gradient-positive text-white text-xs font-bold shadow-none glow-violet hover:opacity-95 transition-all flex items-center gap-1.5 disabled:opacity-50"
             >
               {isSaving ? 'Saving...' : 'Save Settings'}
             </button>

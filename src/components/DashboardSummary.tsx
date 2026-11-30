@@ -1,7 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useFinanceStore } from '../store/useFinanceStore.js';
 import {
-  Plus,
   TrendingUp,
   Sparkles,
   FileSpreadsheet,
@@ -20,14 +19,12 @@ import { GeminiExpenseChatbot } from './GeminiExpenseChatbot.js';
 import { BudgetSettingsModal } from './BudgetSettingsModal.js';
 
 interface DashboardSummaryProps {
-  onOpenAddModal: () => void;
   onOpenExportModal: () => void;
   onOpenImportModal: () => void;
   onNavigateToAi?: () => void;
 }
 
 export const DashboardSummary: React.FC<DashboardSummaryProps> = ({
-  onOpenAddModal,
   onOpenExportModal,
   onOpenImportModal,
   onNavigateToAi,
@@ -82,12 +79,12 @@ export const DashboardSummary: React.FC<DashboardSummaryProps> = ({
       <BudgetSettingsModal isOpen={isBudgetModalOpen} onClose={() => setIsBudgetModalOpen(false)} />
 
       {/* Hero Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-[1.25fr_1fr] gap-4">
         {/* Card 1: Monthly Overview / Spend Ring */}
-        <div className="glass-card glass-card-hover p-6 flex flex-col justify-between relative overflow-hidden">
+        <div className="glass-card month-summary p-6 flex flex-col justify-between relative overflow-hidden">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
-              <TrendingUp className="w-4 h-4 text-white" /> Monthly Financial Pulse
+              <TrendingUp className="w-4 h-4 text-white" /> Monthly spending
             </span>
 
             <button
@@ -112,13 +109,12 @@ export const DashboardSummary: React.FC<DashboardSummaryProps> = ({
 
           <div className="my-3 flex items-center justify-between">
             <div>
-              <p className="text-xs text-gray-400">Total Spend This Month</p>
-              <h2 className="text-3xl font-extrabold text-white mt-1">
+              <p className="text-xs text-gray-400">Spent this month</p>
+              <h2 className="mt-2">
                 ₹{currentMonthSpend.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </h2>
               <p className="text-xs text-gray-400 mt-1 flex items-center gap-1.5">
-                <span>{currentMonthTxs.length} transactions recorded</span>
-                {isNoLimitMode && <span className="text-gray-300 font-semibold">• Unlimited Mode</span>}
+                <span>{currentMonthTxs.length} {currentMonthTxs.length === 1 ? 'transaction' : 'transactions'} recorded</span>
               </p>
             </div>
 
@@ -140,7 +136,7 @@ export const DashboardSummary: React.FC<DashboardSummaryProps> = ({
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                   <span className="text-[10px] text-gray-400">Rem.</span>
-                  <span className="text-xs font-bold text-white">
+                  <span className="text-sm font-semibold text-white break-words">
                     ₹{Math.max(0, budget - currentMonthSpend).toLocaleString('en-IN')}
                   </span>
                 </div>
@@ -188,16 +184,16 @@ export const DashboardSummary: React.FC<DashboardSummaryProps> = ({
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-white" /> Quick Command Dock
+                <Sparkles className="w-4 h-4 text-white" /> Quick actions
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
               <button
-                onClick={onOpenAddModal}
+                onClick={onOpenImportModal}
                 className="py-3 px-4 rounded-xl bg-white text-black font-bold text-xs flex items-center justify-center gap-2 hover:bg-gray-200 transition-colors"
               >
-                <Plus className="w-4 h-4 text-black" /> Add Expense
+                <FileSpreadsheet className="w-4 h-4 text-black" /> Import Excel
               </button>
 
               <button
@@ -223,28 +219,25 @@ export const DashboardSummary: React.FC<DashboardSummaryProps> = ({
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-gray-400">
+          <div className="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400">
             <button
               onClick={onOpenExportModal}
               className="text-xs text-white hover:underline flex items-center gap-1 font-semibold"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5" /> Export Excel Statement
+              <FileSpreadsheet className="w-3.5 h-3.5" /> Export Excel
             </button>
-            <span className="text-[11px] font-semibold text-gray-400">
-              {isNoLimitMode ? 'Mode: No Limit' : `Cap: ₹${(budget || 0).toLocaleString('en-IN')}`}
-            </span>
           </div>
         </div>
       </div>
 
       {/* Recent Activity Section */}
       <div className="glass-card p-6">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
           <div>
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <Calendar className="w-4 h-4 text-gray-300" /> Recent Transactions
             </h3>
-            <p className="text-xs text-gray-400">Latest 3–5 records logged in your account</p>
+            <p className="text-xs text-gray-400">Your latest recorded expenses</p>
           </div>
 
           <button
@@ -255,27 +248,27 @@ export const DashboardSummary: React.FC<DashboardSummaryProps> = ({
           </button>
         </div>
 
-        <div className="space-y-2.5">
+        <div className="min-w-0">
           {recent3To5.length > 0 ? (
             recent3To5.map((t) => (
               <div
                 key={t.id}
-                className="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.02] border border-white/10 hover:border-white/20 transition-colors"
+                className="activity-row flex items-start justify-between gap-3 py-3.5"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 items-center gap-3">
                   <div className="p-2.5 rounded-xl bg-white/10 text-white border border-white/10">
                     <ArrowDownRight className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="flex items-center gap-2">
-                      <p className="text-xs font-bold text-white">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-semibold text-white break-words">
                         {t.description || t.categoryName}
                       </p>
                       <span className="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[10px] text-gray-300 font-semibold">
                         {t.subcategoryName || 'Subcategory'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-gray-400 mt-0.5 flex items-center gap-2">
+                    <p className="text-[11px] text-gray-400 mt-0.5 flex flex-wrap items-center gap-x-2">
                       <span>{t.categoryName}</span>
                       <span>•</span>
                       <span>{t.date}</span>
@@ -285,7 +278,7 @@ export const DashboardSummary: React.FC<DashboardSummaryProps> = ({
                   </div>
                 </div>
 
-                <span className="text-sm font-bold text-white">
+                <span className="text-sm font-bold text-white shrink-0 tabular-nums">
                   -₹{t.amount.toFixed(2)}
                 </span>
               </div>
@@ -302,10 +295,10 @@ export const DashboardSummary: React.FC<DashboardSummaryProps> = ({
       <div ref={chatbotSectionRef} className="pt-2">
         <div className="mb-3">
           <h3 className="text-base font-bold text-white flex items-center gap-2">
-            <Bot className="w-5 h-5 text-gray-300" /> AI Assistant & Financial Operations
+            <Bot className="w-5 h-5 text-gray-300" /> AI assistant
           </h3>
           <p className="text-xs text-gray-400">
-            Ask questions about your budget or tell Gemini to add/delete items directly
+            Ask about your spending or log an expense in your own words.
           </p>
         </div>
         <GeminiExpenseChatbot />

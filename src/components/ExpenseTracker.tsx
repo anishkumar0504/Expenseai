@@ -1,3 +1,4 @@
+import { localDateKey, monthBounds } from '../lib/reportDates.js';
 import React, { useState, useMemo } from 'react';
 import { useFinanceStore } from '../store/useFinanceStore.js';
 import { Transaction, PaymentMode } from '../types.js';
@@ -55,7 +56,7 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
 
   const availableSubcategories = currentFormCategory?.subcategories || [];
 
-  const openModalForNew = () => {
+  const resetExpenseForm = () => {
     setEditingTransaction(null);
     const cat = categories[0];
     setFormCategoryId(cat?.id || '');
@@ -66,6 +67,15 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
     setFormDescription('');
     setFormTags([]);
     setFormTagInput('');
+  };
+
+  const closeExpenseModal = () => {
+    resetExpenseForm();
+    setIsOpenAddModal(false);
+  };
+
+  const openModalForNew = () => {
+    resetExpenseForm();
     setIsOpenAddModal(true);
   };
 
@@ -119,7 +129,7 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
         await addTransaction(payload);
       }
 
-      setIsOpenAddModal(false);
+      closeExpenseModal();
     } catch (err) {
       console.error('Error saving transaction', err);
     } finally {
@@ -169,6 +179,18 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
     );
   }, [filteredTransactions]);
 
+  const changeExpensePeriod = (offset: number) => {
+    const month = new Date();
+    month.setDate(1);
+    month.setMonth(month.getMonth() + offset);
+    const bounds = monthBounds(localDateKey(month).slice(0, 7));
+    if (!bounds) return;
+    setStartDateFilter(bounds.startDate);
+    setEndDateFilter(bounds.endDate);
+  };
+
+  const filteredTotal = filteredTransactions.reduce((total, transaction) => total + transaction.amount, 0);
+  const formattedTotal = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(filteredTotal);
   const currentFilterCategory = categories.find((c) => c.id === selectedCategoryFilter);
 
   return (
@@ -200,7 +222,7 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <button
               onClick={() => setIsCustomSubModalOpen(true)}
               className="py-2.5 px-3.5 rounded-xl bg-white/5 border border-white/10 text-[#F5F5F7] text-xs font-semibold flex items-center gap-1.5 hover:bg-white/10 transition-all"
@@ -216,6 +238,13 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
           </div>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          <button className="secondary-button" onClick={() => changeExpensePeriod(0)}>This month</button>
+          <button className="secondary-button" onClick={() => changeExpensePeriod(-1)}>Last month</button>
+          {(startDateFilter || endDateFilter) && (
+            <button className="secondary-button" onClick={() => { setStartDateFilter(''); setEndDateFilter(''); }}>Clear dates</button>
+          )}
+        </div>
         {/* Dropdowns for Categories & Subcategories */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-white/5">
           <select
@@ -226,11 +255,11 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
             }}
             className="glass-input px-3 py-2 text-xs font-medium cursor-pointer"
           >
-            <option value="" className="bg-[#0A0A0F] text-[#F5F5F7]">
+            <option value="" className="bg-[var(--sidebar)] text-[#F5F5F7]">
               All Categories
             </option>
             {categories.map((c) => (
-              <option key={c.id} value={c.id} className="bg-[#0A0A0F] text-[#F5F5F7]">
+              <option key={c.id} value={c.id} className="bg-[var(--sidebar)] text-[#F5F5F7]">
                 {c.name}
               </option>
             ))}
@@ -242,11 +271,11 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
             disabled={!selectedCategoryFilter}
             className="glass-input px-3 py-2 text-xs font-medium cursor-pointer disabled:opacity-40"
           >
-            <option value="" className="bg-[#0A0A0F] text-[#F5F5F7]">
+            <option value="" className="bg-[var(--sidebar)] text-[#F5F5F7]">
               All Subcategories
             </option>
             {currentFilterCategory?.subcategories.map((s) => (
-              <option key={s.id} value={s.id} className="bg-[#0A0A0F] text-[#F5F5F7]">
+              <option key={s.id} value={s.id} className="bg-[var(--sidebar)] text-[#F5F5F7]">
                 {s.name}
               </option>
             ))}
@@ -254,6 +283,7 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
 
           <input
             type="date"
+            aria-label="Start date"
             value={startDateFilter}
             onChange={(e) => setStartDateFilter(e.target.value)}
             className="glass-input px-3 py-2 text-xs font-medium"
@@ -261,11 +291,18 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
 
           <input
             type="date"
+            aria-label="End date"
+            min={startDateFilter || undefined}
             value={endDateFilter}
             onChange={(e) => setEndDateFilter(e.target.value)}
             className="glass-input px-3 py-2 text-xs font-medium"
           />
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] pb-3" aria-live="polite">
+        <span className="text-sm text-gray-400">{filteredTransactions.length} {filteredTransactions.length === 1 ? 'transaction' : 'transactions'}</span>
+        <strong className="tabular-nums">{formattedTotal}</strong>
       </div>
 
       {/* Transaction List */}
@@ -355,10 +392,11 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
           <div
             data-lenis-prevent
-            className="w-full max-w-lg bg-[#121212] border border-white/10 rounded-2xl p-6 text-white relative shadow-2xl max-h-[90vh] overflow-y-auto no-scrollbar"
+            className="w-full max-w-lg bg-[var(--surface)] border border-white/10 rounded-2xl p-6 text-white relative shadow-2xl max-h-[90vh] overflow-y-auto no-scrollbar"
           >
             <button
-              onClick={() => setIsOpenAddModal(false)}
+              onClick={closeExpenseModal}
+              aria-label="Close expense form"
               className="absolute top-4 right-4 text-gray-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors"
             >
               <X className="w-5 h-5" />
@@ -440,7 +478,7 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
                     placeholder="0.00"
                     value={formAmount}
                     onChange={(e) => setFormAmount(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-[#181818] border border-white/10 text-white rounded-xl text-sm font-semibold focus:outline-none focus:border-white/30"
+                    className="w-full px-3.5 py-2.5 bg-[var(--raised)] border border-white/10 text-white rounded-xl text-sm font-semibold focus:outline-none focus:border-white/30"
                   />
                 </div>
 
@@ -453,7 +491,7 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
                     required
                     value={formDate}
                     onChange={(e) => setFormDate(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-[#181818] border border-white/10 text-white rounded-xl text-sm focus:outline-none focus:border-white/30"
+                    className="w-full px-3.5 py-2.5 bg-[var(--raised)] border border-white/10 text-white rounded-xl text-sm focus:outline-none focus:border-white/30"
                   />
                 </div>
               </div>
@@ -489,14 +527,14 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
                   placeholder="e.g. Starbucks iced latte"
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#181818] border border-white/10 text-white rounded-xl text-xs focus:outline-none focus:border-white/30"
+                  className="w-full px-3.5 py-2.5 bg-[var(--raised)] border border-white/10 text-white rounded-xl text-xs focus:outline-none focus:border-white/30"
                 />
               </div>
 
               <div className="flex justify-end gap-2 pt-3">
                 <button
                   type="button"
-                  onClick={() => setIsOpenAddModal(false)}
+                  onClick={closeExpenseModal}
                   className="px-4 py-2.5 rounded-xl text-xs font-semibold text-gray-400 hover:text-white hover:bg-white/5 border border-white/10 transition-colors"
                 >
                   Cancel

@@ -260,13 +260,13 @@ export const LendingManager: React.FC = () => {
                     onChange={(e) => setType(e.target.value as LendingType)}
                     className="w-full px-3.5 py-2.5 glass-input text-xs font-medium cursor-pointer"
                   >
-                    <option value="GIVEN" className="bg-[#0A0A0F] text-[#F5F5F7]">
+                    <option value="GIVEN" className="bg-[var(--sidebar)] text-[#F5F5F7]">
                       Given (Lent)
                     </option>
-                    <option value="BORROWED" className="bg-[#0A0A0F] text-[#F5F5F7]">
+                    <option value="BORROWED" className="bg-[var(--sidebar)] text-[#F5F5F7]">
                       Taken (Borrowed)
                     </option>
-                    <option value="EMI" className="bg-[#0A0A0F] text-[#F5F5F7]">
+                    <option value="EMI" className="bg-[var(--sidebar)] text-[#F5F5F7]">
                       EMI Installment
                     </option>
                   </select>

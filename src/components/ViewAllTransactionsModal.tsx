@@ -71,11 +71,11 @@ export const ViewAllTransactionsModal: React.FC<ViewAllTransactionsModalProps> =
               }}
               className="w-full px-3.5 py-2.5 glass-input text-xs font-medium cursor-pointer"
             >
-              <option value="ALL" className="bg-[#0A0A0F] text-[#F5F5F7]">
+              <option value="ALL" className="bg-[var(--sidebar)] text-[#F5F5F7]">
                 All Categories
               </option>
               {categories.map((c) => (
-                <option key={c.id} value={c.id} className="bg-[#0A0A0F] text-[#F5F5F7]">
+                <option key={c.id} value={c.id} className="bg-[var(--sidebar)] text-[#F5F5F7]">
                   {c.name}
                 </option>
               ))}
@@ -89,11 +89,11 @@ export const ViewAllTransactionsModal: React.FC<ViewAllTransactionsModalProps> =
               disabled={selectedCatId === 'ALL'}
               className="w-full px-3.5 py-2.5 glass-input text-xs font-medium cursor-pointer disabled:opacity-40"
             >
-              <option value="ALL" className="bg-[#0A0A0F] text-[#F5F5F7]">
+              <option value="ALL" className="bg-[var(--sidebar)] text-[#F5F5F7]">
                 All Subcategories
               </option>
               {currentCategory?.subcategories.map((s) => (
-                <option key={s.id} value={s.id} className="bg-[#0A0A0F] text-[#F5F5F7]">
+                <option key={s.id} value={s.id} className="bg-[var(--sidebar)] text-[#F5F5F7]">
                   {s.name}
                 </option>
               ))}
