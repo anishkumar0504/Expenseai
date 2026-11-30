@@ -629,12 +629,18 @@ async function startServer() {
   // ---------------- ANALYTICS ----------------
   app.get('/api/analytics', authenticateToken, asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const range = req.query.range ?? 'monthly';
-    const { startDate, endDate } = req.query;
+    const { startDate, endDate, groupBy } = req.query;
     if (range !== 'weekly' && range !== 'monthly' && range !== 'yearly' && range !== 'custom') {
       return res.status(400).json({ error: 'Invalid analytics range.' });
     }
     if (range === 'custom' && (!isReportDate(startDate) || !isReportDate(endDate) || startDate > endDate)) {
       return res.status(400).json({ error: 'Enter a valid start and end date in order.' });
+    }
+    if (groupBy !== undefined && (range !== 'custom' || (groupBy !== 'week' && groupBy !== 'month'))) {
+      return res.status(400).json({ error: 'Invalid analytics grouping.' });
+    }
+    if (groupBy && isReportDate(startDate) && isReportDate(endDate) && Date.parse(endDate) - Date.parse(startDate) >= 366 * DAY_MS) {
+      return res.status(400).json({ error: 'Grouped reports support up to 366 days.' });
     }
     const transactions = await db.getTransactions(req.userId!);
 
@@ -705,7 +711,8 @@ async function startServer() {
     const trendMap: Record<string, number> = {};
     let trendGranularity: 'Daily' | 'Weekly' | 'Monthly' | 'Yearly' = 'Daily';
     if (range === 'custom' && isReportDate(startDate) && isReportDate(endDate)) {
-      trendGranularity = daysElapsed <= 31 ? 'Daily' : daysElapsed <= 93 ? 'Weekly' : daysElapsed <= 730 ? 'Monthly' : 'Yearly';
+      trendGranularity = groupBy === 'week' ? 'Weekly' : groupBy === 'month' ? 'Monthly'
+        : daysElapsed <= 31 ? 'Daily' : daysElapsed <= 93 ? 'Weekly' : daysElapsed <= 730 ? 'Monthly' : 'Yearly';
       const start = Date.parse(startDate);
       const end = Date.parse(endDate);
       const dateLabel = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });

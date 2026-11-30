@@ -16,19 +16,28 @@ import {
   Bar,
 } from 'recharts';
 import { TrendingUp, Calendar, Tag, AlertCircle, RefreshCw } from 'lucide-react';
-import { completedMonthsBounds, isReportDate, localDateKey, monthBounds } from '../lib/reportDates.js';
+import { completedMonthsBounds, completedWeeksBounds, isReportDate, localDateKey, monthBounds } from '../lib/reportDates.js';
 import { apiFetch } from '../lib/api.js';
 
 interface AnalyticsViewProps {
   token: string;
 }
 
+const comparisons = {
+  'weeks-4': { count: 4, groupBy: 'week' },
+  'weeks-8': { count: 8, groupBy: 'week' },
+  'weeks-12': { count: 12, groupBy: 'week' },
+  'months-3': { count: 3, groupBy: 'month' },
+  'last-5': { count: 5, groupBy: 'month' },
+  'months-6': { count: 6, groupBy: 'month' },
+  'last-12': { count: 12, groupBy: 'month' },
+} as const;
+
 export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ token }) => {
   const today = localDateKey(new Date());
   const previousMonth = new Date();
   previousMonth.setDate(0);
   const lastMonth = localDateKey(previousMonth).slice(0, 7);
-  const [comparison, setComparison] = useState(false);
   const [mode, setMode] = useState('monthly');
   const [query, setQuery] = useState('range=monthly');
   const [month, setMonth] = useState(lastMonth);
@@ -67,30 +76,34 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ token }) => {
     setRetry((value) => value + 1);
   };
 
-  const loadDates = (dates: NonNullable<typeof reportDates>, compare = false) => {
-    setComparison(compare);
-    loadReport(new URLSearchParams({ range: 'custom', ...dates }).toString(), dates);
+  const loadDates = (dates: NonNullable<typeof reportDates>, groupBy?: 'week' | 'month') => {
+    const params = new URLSearchParams({ range: 'custom', ...dates });
+    if (groupBy) params.set('groupBy', groupBy);
+    loadReport(params.toString(), dates);
   };
 
   const changeMode = (value: string) => {
     setMode(value);
-    if (value === 'last-5' || value === 'last-12') {
-      loadDates(completedMonthsBounds(new Date(), value === 'last-5' ? 5 : 12), true);
+    const preset = comparisons[value as keyof typeof comparisons];
+    if (preset) {
+      const bounds = preset.groupBy === 'week' ? completedWeeksBounds : completedMonthsBounds;
+      loadDates(bounds(new Date(), preset.count), preset.groupBy);
     } else if (value === 'last-month') {
       const bounds = monthBounds(lastMonth);
       if (bounds) loadDates(bounds);
     } else if (value !== 'month' && value !== 'custom') {
-      setComparison(false);
       loadReport(`range=${value}`);
     }
   };
 
   const validDates = isReportDate(startDate) && isReportDate(endDate) && startDate <= endDate;
   const dateLabel = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'UTC' });
-  const isMonthlyComparison = comparison && data?.trendGranularity === 'Monthly';
-  const monthlyAverage = isMonthlyComparison && data.trendData.length
-    ? data.totalSpend / data.trendData.length
-    : data?.avgPerMonth ?? 0;
+  const comparisonUnit = new URLSearchParams(query).get('groupBy');
+  const isComparison = Boolean(comparisonUnit);
+  const isMonthly = comparisonUnit === 'month';
+  const intervalLabel = isMonthly ? 'Monthly' : 'Weekly';
+  const comparisonAverage = data?.trendData.length ? data.totalSpend / data.trendData.length : 0;
+  const monthlyAverage = isMonthly ? comparisonAverage : data?.avgPerMonth ?? 0;
   const formatMoney = (amount: number) =>
     amount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
   const pieColors = ['#C8FF00', '#F5F3EF', '#91AEDC', '#D59A79', '#B19CD9', '#74BCB1', '#ADA894', '#DE9BAE'];
@@ -100,12 +113,21 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ token }) => {
       <section className="report-controls" aria-label="Reporting period">
         <label className="field-label">
           <span>Reporting period</span>
-          <select className="glass-input" value={mode} onChange={(event) => changeMode(event.target.value)}>
+          <select className="glass-input expense-select" value={mode} onChange={(event) => changeMode(event.target.value)}>
             <option value="weekly">This week</option>
             <option value="monthly">This month</option>
             <option value="last-month">Last month</option>
-            <option value="last-5">Last 5 months</option>
-            <option value="last-12">Last 12 months</option>
+            <optgroup label="Compare complete weeks">
+              <option value="weeks-4">Last 4 weeks</option>
+              <option value="weeks-8">Last 8 weeks</option>
+              <option value="weeks-12">Last 12 weeks</option>
+            </optgroup>
+            <optgroup label="Compare complete months">
+              <option value="months-3">Last 3 months</option>
+              <option value="last-5">Last 5 months</option>
+              <option value="months-6">Last 6 months</option>
+              <option value="last-12">Last 12 months</option>
+            </optgroup>
             <option value="month">Choose a month</option>
             <option value="yearly">This year</option>
             <option value="custom">Custom range</option>
@@ -188,9 +210,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ token }) => {
                 Avg / Week
               </span>
               <h3 className="text-2xl sm:text-3xl font-extrabold text-white mt-2 tracking-tight">
-                ₹{data.avgPerWeek.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                {formatMoney(comparisonUnit === 'week' ? comparisonAverage : data.avgPerWeek)}
               </h3>
-              <p className="text-[10px] text-gray-500 mt-1.5">Computed over selected timeframe</p>
+              <p className="text-[10px] text-gray-500 mt-1.5">{comparisonUnit === 'week' ? data.trendData.length + ' complete weeks' : 'Computed over selected timeframe'}</p>
             </div>
 
             <div className="bg-[var(--surface)] border border-white/10 rounded-2xl p-5 shadow-none flex flex-col justify-between">
@@ -200,7 +222,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ token }) => {
               <h3 className="text-2xl sm:text-3xl font-extrabold text-white mt-2 tracking-tight">
                 {formatMoney(monthlyAverage)}
               </h3>
-              <p className="text-[10px] text-gray-500 mt-1.5">{isMonthlyComparison ? data.trendData.length + ' complete months' : 'Based on the selected period'}</p>
+              <p className="text-[10px] text-gray-500 mt-1.5">{isMonthly ? data.trendData.length + ' complete months' : 'Based on the selected period'}</p>
             </div>
           </div>
 
@@ -281,13 +303,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ token }) => {
             </div>
 
             {/* Spend Trend Line Chart */}
-            <div className={`glass-card min-w-0 p-5 sm:p-6 ${isMonthlyComparison ? 'order-first lg:col-span-2' : ''}`}>
+            <div className={`glass-card min-w-0 p-5 sm:p-6 ${isComparison ? 'order-first lg:col-span-2' : ''}`}>
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
                   <TrendingUp className="w-4 h-4 text-white" />
-                  {isMonthlyComparison ? 'Monthly spending' : 'Spend trend (' + data.trendGranularity + ')'}
+                  {isComparison ? intervalLabel + ' spending' : 'Spend trend (' + data.trendGranularity + ')'}
                 </h3>
-                {isMonthlyComparison && <span className="inline-flex items-center gap-2 text-xs text-[var(--ink)]"><span className="w-5 border-t-2 border-dashed border-current" aria-hidden="true" /> Monthly average {formatMoney(monthlyAverage)}</span>}
+                {isComparison && <span className="inline-flex items-center gap-2 text-xs text-[var(--ink)]"><span className="w-5 border-t-2 border-dashed border-current" aria-hidden="true" /> {intervalLabel} average {formatMoney(comparisonAverage)}</span>}
               </div>
 
               <div className="w-full h-56">
@@ -307,10 +329,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ token }) => {
                       }}
                       formatter={(val: any) => [`₹${Number(val).toFixed(2)}`, 'Spent']}
                     />
-                    {isMonthlyComparison ? (
+                    {isComparison ? (
                       <>
                         <Bar dataKey="amount" fill="#C8FF00" maxBarSize={48} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                        <ReferenceLine y={monthlyAverage} stroke="#F5F3EF" strokeWidth={2} strokeDasharray="5 4" />
+                        <ReferenceLine y={comparisonAverage} stroke="#F5F3EF" strokeWidth={2} strokeDasharray="5 4" />
                       </>
                     ) : (
                       <Line
@@ -326,13 +348,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ token }) => {
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
-              {isMonthlyComparison && (
+              {isComparison && (
                 <details className="mt-4 border-t border-[var(--line)] pt-3 text-sm">
-                  <summary className="cursor-pointer text-[var(--muted)] hover:text-[var(--ink)]">View monthly totals</summary>
+                  <summary className="cursor-pointer text-[var(--muted)] hover:text-[var(--ink)]">View {isMonthly ? 'monthly' : 'weekly'} totals</summary>
                   <table className="mt-3 w-full tabular-nums">
                     <thead className="text-[var(--muted)]">
                       <tr>
-                        <th scope="col" className="py-1 text-left font-medium">Month</th>
+                        <th scope="col" className="py-1 text-left font-medium">{isMonthly ? 'Month' : 'Week'}</th>
                         <th scope="col" className="py-1 text-right font-medium">Spending</th>
                       </tr>
                     </thead>

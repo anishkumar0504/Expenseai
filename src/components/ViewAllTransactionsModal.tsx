@@ -118,7 +118,7 @@ export const ViewAllTransactionsModal: React.FC<ViewAllTransactionsModalProps> =
                       <p className="text-xs font-bold text-[#F5F5F7]">
                         {t.description || t.categoryName}
                       </p>
-                      <span className="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[10px] text-cyan-400 font-semibold">
+                      <span className="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[10px] text-[var(--accent)] font-semibold">
                         {t.subcategoryName || 'Subcategory'}
                       </span>
                     </div>

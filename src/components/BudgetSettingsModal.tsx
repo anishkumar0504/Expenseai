@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useFinanceStore } from '../store/useFinanceStore.js';
-import { X, Infinity as InfinityIcon, DollarSign, Check, Sliders, ShieldCheck } from 'lucide-react';
+import { X, Infinity as InfinityIcon, IndianRupee, Check, Sliders, ShieldCheck } from 'lucide-react';
 
 interface BudgetSettingsModalProps {
   isOpen: boolean;
@@ -47,7 +47,7 @@ export const BudgetSettingsModal: React.FC<BudgetSettingsModalProps> = ({ isOpen
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-white/10">
           <div className="flex items-center gap-2.5">
-            <div className="p-2.5 rounded-xl bg-violet-500/10 text-violet-400 border border-violet-500/20">
+            <div className="p-2.5 rounded-xl bg-[#202711] text-[var(--accent)] border border-[#414F1F]">
               <Sliders className="w-5 h-5" />
             </div>
             <div>
@@ -78,13 +78,13 @@ export const BudgetSettingsModal: React.FC<BudgetSettingsModalProps> = ({ isOpen
               onClick={() => setIsNoLimit(false)}
               className={`p-3.5 rounded-xl border text-left transition-all flex flex-col justify-between ${
                 !isNoLimit
-                  ? 'bg-violet-500/15 border-violet-500/50 text-[#F5F5F7] shadow-none glow-violet'
+                  ? 'bg-[#202711] border-[#414F1F] text-[#F5F5F7] shadow-none'
                   : 'bg-white/[0.02] border-white/10 text-[#8B8B94] hover:border-white/20'
               }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold">Custom Cap</span>
-                <DollarSign className={`w-4 h-4 ${!isNoLimit ? 'text-violet-400' : 'text-[#8B8B94]'}`} />
+                <IndianRupee className={`w-4 h-4 ${!isNoLimit ? 'text-[var(--accent)]' : 'text-[#8B8B94]'}`} />
               </div>
               <p className="text-[10px] mt-2 leading-tight">Enforce strict monthly limit & overspend alerts</p>
             </button>
@@ -94,13 +94,13 @@ export const BudgetSettingsModal: React.FC<BudgetSettingsModalProps> = ({ isOpen
               onClick={() => setIsNoLimit(true)}
               className={`p-3.5 rounded-xl border text-left transition-all flex flex-col justify-between ${
                 isNoLimit
-                  ? 'bg-cyan-500/15 border-cyan-500/50 text-[#F5F5F7] shadow-none glow-cyan'
+                  ? 'bg-[#202711] border-[#414F1F] text-[#F5F5F7] shadow-none'
                   : 'bg-white/[0.02] border-white/10 text-[#8B8B94] hover:border-white/20'
               }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold">No Limit Mode</span>
-                <InfinityIcon className={`w-4 h-4 ${isNoLimit ? 'text-cyan-400' : 'text-[#8B8B94]'}`} />
+                <InfinityIcon className={`w-4 h-4 ${isNoLimit ? 'text-[var(--accent)]' : 'text-[#8B8B94]'}`} />
               </div>
               <p className="text-[10px] mt-2 leading-tight">Track net spend with zero cap warnings</p>
             </button>
@@ -113,7 +113,7 @@ export const BudgetSettingsModal: React.FC<BudgetSettingsModalProps> = ({ isOpen
                 Monthly Budget (₹)
               </label>
               <div className="relative">
-                <span className="absolute left-3.5 top-2.5 text-sm font-extrabold text-violet-400">₹</span>
+                <span className="absolute left-3.5 top-2.5 text-sm font-extrabold text-[var(--accent)]">₹</span>
                 <input
                   type="number"
                   min="0"
@@ -132,11 +132,11 @@ export const BudgetSettingsModal: React.FC<BudgetSettingsModalProps> = ({ isOpen
           )}
 
           {isNoLimit && (
-            <div className="p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-300 flex items-start gap-2 animate-fade-in">
+            <div className="p-3.5 rounded-xl bg-[#202711] border border-[#414F1F] text-xs text-[var(--accent)] flex items-start gap-2 animate-fade-in">
               <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
                 <p className="font-bold">No Limit Mode Active</p>
-                <p className="text-[11px] text-cyan-200/80 mt-0.5">
+                <p className="text-[11px] text-[var(--accent)] mt-0.5">
                   Your expenses will be logged and analyzed freely without triggering budget cap alarms.
                 </p>
               </div>
@@ -154,7 +154,7 @@ export const BudgetSettingsModal: React.FC<BudgetSettingsModalProps> = ({ isOpen
             <button
               type="submit"
               disabled={isSaving}
-              className="px-5 py-2.5 rounded-xl gradient-positive text-white text-xs font-bold shadow-none glow-violet hover:opacity-95 transition-all flex items-center gap-1.5 disabled:opacity-50"
+              className="px-5 py-2.5 rounded-xl gradient-positive text-white text-xs font-bold shadow-none hover:opacity-95 transition-all flex items-center gap-1.5 disabled:opacity-50"
             >
               {isSaving ? 'Saving...' : 'Save Settings'}
             </button>

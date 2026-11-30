@@ -1,16 +1,16 @@
 import { localDateKey, monthBounds } from '../lib/reportDates.js';
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useFinanceStore } from '../store/useFinanceStore.js';
 import { Transaction, PaymentMode } from '../types.js';
-import { renderCategoryIcon, renderPaymentModeBadge } from '../lib/categoryIcons.jsx';
+import { paymentOptions, renderCategoryIcon, renderPaymentModeBadge } from '../lib/categoryIcons.jsx';
 import {
   Plus,
+  ReceiptText,
   Search,
   X,
   Edit2,
   Trash2,
   Calendar,
-  Tag as TagIcon,
   AlertTriangle,
   Tag,
 } from 'lucide-react';
@@ -44,11 +44,19 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
   const [formSubcategoryId, setFormSubcategoryId] = useState('');
   const [formAmount, setFormAmount] = useState('');
   const [formPaymentMode, setFormPaymentMode] = useState<PaymentMode>('UPI');
-  const [formDate, setFormDate] = useState(new Date().toISOString().split('T')[0]);
+  const [formDate, setFormDate] = useState(localDateKey(new Date()));
   const [formDescription, setFormDescription] = useState('');
   const [formTagInput, setFormTagInput] = useState('');
   const [formTags, setFormTags] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
+  const expenseDialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (isOpenAddModal && expenseDialog.current && !expenseDialog.current.open) {
+      expenseDialog.current.showModal();
+    }
+  }, [isOpenAddModal]);
 
   const currentFormCategory = useMemo(() => {
     return categories.find((c) => c.id === formCategoryId) || categories[0];
@@ -57,19 +65,21 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
   const availableSubcategories = currentFormCategory?.subcategories || [];
 
   const resetExpenseForm = () => {
+    setFormError('');
     setEditingTransaction(null);
     const cat = categories[0];
     setFormCategoryId(cat?.id || '');
     setFormSubcategoryId(cat?.subcategories?.[0]?.id || '');
     setFormAmount('');
     setFormPaymentMode('UPI');
-    setFormDate(new Date().toISOString().split('T')[0]);
+    setFormDate(localDateKey(new Date()));
     setFormDescription('');
     setFormTags([]);
     setFormTagInput('');
   };
 
   const closeExpenseModal = () => {
+    expenseDialog.current?.close();
     resetExpenseForm();
     setIsOpenAddModal(false);
   };
@@ -80,6 +90,7 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
   };
 
   const openModalForEdit = (tx: Transaction) => {
+    setFormError('');
     setEditingTransaction(tx);
     setFormCategoryId(tx.categoryId);
     setFormSubcategoryId(tx.subcategoryId);
@@ -109,14 +120,21 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formAmount || isNaN(parseFloat(formAmount))) return;
+    const amount = Number(formAmount);
+    if (!currentFormCategory) return;
+    if (!Number.isFinite(amount) || amount === 0) {
+      setFormError('Enter an amount other than zero.');
+      return;
+    }
+
+    setFormError('');
 
     setIsSubmitting(true);
     try {
       const payload = {
-        categoryId: formCategoryId,
+        categoryId: currentFormCategory.id,
         subcategoryId: formSubcategoryId || availableSubcategories[0]?.id || '',
-        amount: parseFloat(formAmount),
+        amount,
         paymentMode: formPaymentMode,
         date: formDate,
         description: formDescription.trim() || null,
@@ -132,6 +150,7 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
       closeExpenseModal();
     } catch (err) {
       console.error('Error saving transaction', err);
+      setFormError('Couldn’t save this expense. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -227,11 +246,11 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
               onClick={() => setIsCustomSubModalOpen(true)}
               className="py-2.5 px-3.5 rounded-xl bg-white/5 border border-white/10 text-[#F5F5F7] text-xs font-semibold flex items-center gap-1.5 hover:bg-white/10 transition-all"
             >
-              <Tag className="w-3.5 h-3.5 text-cyan-400" /> Custom Subcategory
+              <Tag className="w-3.5 h-3.5 text-[var(--accent)]" /> Custom Subcategory
             </button>
             <button
               onClick={openModalForNew}
-              className="py-2.5 px-4 rounded-xl gradient-positive text-white font-bold text-xs glow-violet flex items-center justify-center gap-1.5 transition-all"
+              className="py-2.5 px-4 rounded-xl gradient-positive text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
             >
               <Plus className="w-4 h-4" /> Add Expense
             </button>
@@ -245,58 +264,32 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
             <button className="secondary-button" onClick={() => { setStartDateFilter(''); setEndDateFilter(''); }}>Clear dates</button>
           )}
         </div>
-        {/* Dropdowns for Categories & Subcategories */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-white/5">
-          <select
-            value={selectedCategoryFilter}
-            onChange={(e) => {
-              setSelectedCategoryFilter(e.target.value);
+        <div className="grid grid-cols-1 min-[410px]:grid-cols-2 xl:grid-cols-4 gap-3 border-t border-[var(--line)] pt-4">
+          <label className="field-label">
+            <span>Category</span>
+            <select className="glass-input expense-select" value={selectedCategoryFilter} onChange={(event) => {
+              setSelectedCategoryFilter(event.target.value);
               setSelectedSubcategoryFilter('');
-            }}
-            className="glass-input px-3 py-2 text-xs font-medium cursor-pointer"
-          >
-            <option value="" className="bg-[var(--sidebar)] text-[#F5F5F7]">
-              All Categories
-            </option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id} className="bg-[var(--sidebar)] text-[#F5F5F7]">
-                {c.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={selectedSubcategoryFilter}
-            onChange={(e) => setSelectedSubcategoryFilter(e.target.value)}
-            disabled={!selectedCategoryFilter}
-            className="glass-input px-3 py-2 text-xs font-medium cursor-pointer disabled:opacity-40"
-          >
-            <option value="" className="bg-[var(--sidebar)] text-[#F5F5F7]">
-              All Subcategories
-            </option>
-            {currentFilterCategory?.subcategories.map((s) => (
-              <option key={s.id} value={s.id} className="bg-[var(--sidebar)] text-[#F5F5F7]">
-                {s.name}
-              </option>
-            ))}
-          </select>
-
-          <input
-            type="date"
-            aria-label="Start date"
-            value={startDateFilter}
-            onChange={(e) => setStartDateFilter(e.target.value)}
-            className="glass-input px-3 py-2 text-xs font-medium"
-          />
-
-          <input
-            type="date"
-            aria-label="End date"
-            min={startDateFilter || undefined}
-            value={endDateFilter}
-            onChange={(e) => setEndDateFilter(e.target.value)}
-            className="glass-input px-3 py-2 text-xs font-medium"
-          />
+            }}>
+              <option value="">All categories</option>
+              {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+            </select>
+          </label>
+          <label className="field-label">
+            <span>Subcategory</span>
+            <select className="glass-input expense-select" value={selectedSubcategoryFilter} disabled={!currentFilterCategory} onChange={(event) => setSelectedSubcategoryFilter(event.target.value)}>
+              <option value="">{currentFilterCategory ? 'All subcategories' : 'Choose a category first'}</option>
+              {currentFilterCategory?.subcategories.map((subcategory) => <option key={subcategory.id} value={subcategory.id}>{subcategory.name === 'No specific subcategory' ? 'General' : subcategory.name}</option>)}
+            </select>
+          </label>
+          <label className="field-label">
+            <span>Start date</span>
+            <input className="glass-input" type="date" value={startDateFilter} onChange={(event) => setStartDateFilter(event.target.value)} />
+          </label>
+          <label className="field-label">
+            <span>End date</span>
+            <input className="glass-input" type="date" min={startDateFilter || undefined} value={endDateFilter} onChange={(event) => setEndDateFilter(event.target.value)} />
+          </label>
         </div>
       </div>
 
@@ -322,7 +315,7 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
               <div key={date} className="space-y-2">
                 <div className="flex items-center justify-between px-2 text-xs font-semibold text-[#8B8B94]">
                   <span className="flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-violet-400" /> {formattedDate}
+                    <Calendar className="w-3.5 h-3.5 text-[var(--accent)]" /> {formattedDate}
                   </span>
                   <span className="text-[#F5F5F7]">Daily Total: ₹{dayTotal.toFixed(2)}</span>
                 </div>
@@ -334,7 +327,7 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
                       className="p-3.5 flex items-center justify-between hover:bg-white/[0.02] transition-all group"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center text-violet-400">
+                        <div className="expense-icon shrink-0">
                           {renderCategoryIcon(tx.categoryIcon || 'Grid')}
                         </div>
 
@@ -346,7 +339,7 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
                             {renderPaymentModeBadge(tx.paymentMode)}
                           </div>
                           <p className="text-[11px] text-[#8B8B94] mt-0.5">
-                            {tx.categoryName} • <span className="text-cyan-400 font-semibold">{tx.subcategoryName}</span>
+                            {tx.categoryName} • <span className="text-[var(--accent)] font-semibold">{tx.subcategoryName}</span>
                           </p>
                         </div>
                       </div>
@@ -358,7 +351,7 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
                         <div className="opacity-80 group-hover:opacity-100 flex items-center gap-1 transition-all">
                           <button
                             onClick={() => openModalForEdit(tx)}
-                            className="p-1.5 rounded-lg hover:bg-white/10 text-[#8B8B94] hover:text-cyan-400"
+                            className="p-1.5 rounded-lg hover:bg-white/10 text-[#8B8B94] hover:text-[var(--accent)]"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
@@ -387,169 +380,87 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
         </div>
       )}
 
-      {/* Add / Edit Expense Modal */}
       {isOpenAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-          <div
-            data-lenis-prevent
-            className="w-full max-w-lg bg-[var(--surface)] border border-white/10 rounded-2xl p-6 text-white relative shadow-2xl max-h-[90vh] overflow-y-auto no-scrollbar"
-          >
-            <button
-              onClick={closeExpenseModal}
-              aria-label="Close expense form"
-              className="absolute top-4 right-4 text-gray-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors"
-            >
-              <X className="w-5 h-5" />
+        <dialog
+          ref={expenseDialog}
+          className="expense-dialog"
+          aria-labelledby="expense-dialog-title"
+          data-lenis-prevent
+          onCancel={(event) => { event.preventDefault(); if (!isSubmitting) closeExpenseModal(); }}
+        >
+          <header className="expense-dialog-header">
+            <span className="expense-icon"><ReceiptText size={20} aria-hidden="true" /></span>
+            <div>
+              <h3 id="expense-dialog-title">{editingTransaction ? 'Edit Expense' : 'Add New Expense'}</h3>
+              <p>{editingTransaction ? 'Update the details for this transaction.' : 'Record a payment in your expense history.'}</p>
+            </div>
+            <button type="button" onClick={closeExpenseModal} disabled={isSubmitting} aria-label="Close expense form" className="icon-button">
+              <X size={20} />
             </button>
+          </header>
 
-            <h3 className="text-lg font-bold mb-1 text-white">
-              {editingTransaction ? 'Edit Expense' : 'Add New Expense'}
-            </h3>
-            <p className="text-xs text-gray-400 mb-5">
-              Select category, subcategory, amount, payment mode, and date.
-            </p>
-
-            <form onSubmit={handleFormSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
-                  Category
+          <form onSubmit={handleFormSubmit}>
+            <div className="expense-dialog-fields">
+              <div className="expense-fields-grid">
+                <label className="field-label">
+                  <span>Amount (INR)</span>
+                  <span className="expense-amount">
+                    <span aria-hidden="true">₹</span>
+                    <input className="glass-input" type="number" inputMode="decimal" step="0.01" required placeholder="0.00" value={formAmount} onChange={(event) => setFormAmount(event.target.value)} autoFocus />
+                  </span>
                 </label>
-                <div data-lenis-prevent className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1 no-scrollbar">
-                  {categories.map((c) => {
-                    const isSelected = formCategoryId === c.id;
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => {
-                          setFormCategoryId(c.id);
-                          setFormSubcategoryId(c.subcategories[0]?.id || '');
-                        }}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
-                          isSelected
-                            ? 'bg-white text-black font-bold shadow-md'
-                            : 'bg-white/5 border border-white/10 text-gray-400 hover:text-white'
-                        }`}
-                      >
-                        {renderCategoryIcon(c.icon, 'w-3.5 h-3.5')}
-                        {c.name}
-                      </button>
-                    );
-                  })}
-                </div>
+                <label className="field-label">
+                  <span>Transaction date</span>
+                  <input className="glass-input" type="date" required value={formDate} onChange={(event) => setFormDate(event.target.value)} />
+                </label>
+                <label className="field-label">
+                  <span>Category</span>
+                  <select className="glass-input expense-select" required value={currentFormCategory?.id || ''} onChange={(event) => {
+                    const category = categories.find((item) => item.id === event.target.value);
+                    setFormCategoryId(event.target.value);
+                    setFormSubcategoryId(category?.subcategories[0]?.id || '');
+                  }}>
+                    {categories.length === 0 && <option value="">No categories available</option>}
+                    {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                  </select>
+                </label>
+                <label className="field-label">
+                  <span>Subcategory</span>
+                  <select className="glass-input expense-select" disabled={availableSubcategories.length === 0} value={formSubcategoryId || availableSubcategories[0]?.id || ''} onChange={(event) => setFormSubcategoryId(event.target.value)}>
+                    {availableSubcategories.length === 0 && <option value="">No subcategories</option>}
+                    {availableSubcategories.map((subcategory) => <option key={subcategory.id} value={subcategory.id}>{subcategory.name === 'No specific subcategory' ? 'General' : subcategory.name}</option>)}
+                  </select>
+                </label>
               </div>
 
-              {availableSubcategories.length > 0 && (
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">
-                    Subcategory
-                  </label>
-                  <div data-lenis-prevent className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1 no-scrollbar">
-                    {availableSubcategories.map((sub) => {
-                      const isSubSelected = formSubcategoryId === sub.id;
-                      return (
-                        <button
-                          key={sub.id}
-                          type="button"
-                          onClick={() => setFormSubcategoryId(sub.id)}
-                          className={`px-2.5 py-1 rounded-lg text-xs transition-colors ${
-                            isSubSelected
-                              ? 'bg-white text-black font-bold'
-                              : 'bg-white/5 border border-white/10 text-gray-400 hover:text-white'
-                          }`}
-                        >
-                          {sub.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">
-                    Amount (₹) *
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    placeholder="0.00"
-                    value={formAmount}
-                    onChange={(e) => setFormAmount(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-[var(--raised)] border border-white/10 text-white rounded-xl text-sm font-semibold focus:outline-none focus:border-white/30"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">
-                    Date *
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={formDate}
-                    onChange={(e) => setFormDate(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-[var(--raised)] border border-white/10 text-white rounded-xl text-sm focus:outline-none focus:border-white/30"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">
-                  Payment Mode
-                </label>
-                <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 text-xs">
-                  {(['UPI', 'CREDIT_CARD', 'DEBIT_CARD', 'CASH', 'NETBANKING'] as PaymentMode[]).map((mode) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => setFormPaymentMode(mode)}
-                      className={`py-2 px-1 rounded-xl text-[11px] font-semibold border transition-colors ${
-                        formPaymentMode === mode
-                          ? 'bg-white text-black font-bold border-white'
-                          : 'bg-white/5 border-white/10 text-gray-400 hover:text-white'
-                      }`}
-                    >
-                      {mode.replace('_', ' ')}
-                    </button>
+              <fieldset className="expense-payment">
+                <legend>Payment method</legend>
+                <div className="expense-payment-grid">
+                  {paymentOptions.map(({ value, label, icon: Icon }) => (
+                    <label key={value} className="expense-payment-option">
+                      <input type="radio" name="expense-payment" value={value} checked={formPaymentMode === value} onChange={() => setFormPaymentMode(value)} />
+                      <Icon size={16} aria-hidden="true" />
+                      <span>{label}</span>
+                    </label>
                   ))}
                 </div>
-              </div>
+              </fieldset>
 
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">
-                  Description
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Starbucks iced latte"
-                  value={formDescription}
-                  onChange={(e) => setFormDescription(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[var(--raised)] border border-white/10 text-white rounded-xl text-xs focus:outline-none focus:border-white/30"
-                />
-              </div>
+              <label className="field-label">
+                <span>Description <span className="font-normal">· Optional</span></span>
+                <input className="glass-input" type="text" placeholder="e.g. Starbucks iced latte" value={formDescription} onChange={(event) => setFormDescription(event.target.value)} />
+              </label>
+              {formError && <p className="report-error" role="alert">{formError}</p>}
+            </div>
 
-              <div className="flex justify-end gap-2 pt-3">
-                <button
-                  type="button"
-                  onClick={closeExpenseModal}
-                  className="px-4 py-2.5 rounded-xl text-xs font-semibold text-gray-400 hover:text-white hover:bg-white/5 border border-white/10 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-5 py-2.5 rounded-xl text-xs font-bold text-black bg-white hover:bg-gray-200 transition-colors flex items-center gap-2"
-                >
-                  {isSubmitting ? 'Saving...' : editingTransaction ? 'Save Changes' : 'Create Expense'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <footer className="expense-dialog-actions">
+              <button type="button" onClick={closeExpenseModal} disabled={isSubmitting} className="secondary-button">Cancel</button>
+              <button type="submit" disabled={isSubmitting || !currentFormCategory} className="primary-button">
+                {isSubmitting ? 'Saving…' : editingTransaction ? 'Save changes' : 'Save expense'}
+              </button>
+            </footer>
+          </form>
+        </dialog>
       )}
     </div>
   );

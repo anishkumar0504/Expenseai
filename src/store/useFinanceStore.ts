@@ -245,28 +245,37 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
         },
         body: JSON.stringify(tx),
       });
-      if (res.ok) {
-        const serverTx: Transaction = await res.json();
-        set((state) => {
-          const updated = state.transactions.map((t) => (t.id === tempId ? serverTx : t));
-          saveCache({ transactions: updated });
-          return { transactions: updated };
-        });
-      }
-    } catch (err) {
-      console.error('Error adding transaction:', err);
+      if (!res.ok) throw new Error('Could not create expense');
+      const serverTx: Transaction = await res.json();
+      set((state) => {
+        const transactions = state.transactions.map((item) => item.id === tempId ? serverTx : item);
+        saveCache({ transactions });
+        return { transactions };
+      });
+    } catch (error) {
+      set((state) => {
+        const transactions = state.transactions.filter((item) => item.id !== tempId);
+        saveCache({ transactions });
+        return { transactions };
+      });
+      throw error;
     }
   },
 
   updateTransaction: async (id, updates) => {
     const token = localStorage.getItem('pfinance_token') || 'demo_guest_token';
+    const previous = get().transactions.find((item) => item.id === id);
+    if (!previous) throw new Error('Expense is no longer available');
+    const pending = { ...previous, ...updates };
     set((state) => {
-      const updated = state.transactions.map((t) => (t.id === id ? { ...t, ...updates } : t));
-      saveCache({ transactions: updated, lastSyncedAt: Date.now() });
-      return { transactions: updated, lastSyncedAt: Date.now() };
+      const transactions = state.transactions.map((item) => item.id === id ? pending : item);
+      saveCache({ transactions, lastSyncedAt: Date.now() });
+      return { transactions, lastSyncedAt: Date.now() };
     });
+
+    let saved: Transaction;
     try {
-      await apiFetch(`/api/transactions/${id}`, {
+      const response = await apiFetch(`/api/transactions/${id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -274,9 +283,22 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
         },
         body: JSON.stringify(updates),
       });
-    } catch (err) {
-      console.error('Error updating transaction:', err);
+      if (!response.ok) throw new Error('Could not update expense');
+      saved = await response.json();
+    } catch (error) {
+      set((state) => {
+        const transactions = state.transactions.map((item) => item === pending ? previous : item);
+        saveCache({ transactions });
+        return { transactions };
+      });
+      throw error;
     }
+
+    set((state) => {
+      const transactions = state.transactions.map((item) => item === pending ? saved : item);
+      saveCache({ transactions });
+      return { transactions };
+    });
   },
 
   deleteTransaction: async (id) => {

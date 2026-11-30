@@ -60,43 +60,20 @@ export function renderCategoryIcon(iconName: string, className = 'w-5 h-5') {
   }
 }
 
+export const paymentOptions = [
+  { value: 'UPI', label: 'UPI', icon: Smartphone },
+  { value: 'CREDIT_CARD', label: 'Credit card', icon: CreditCard },
+  { value: 'DEBIT_CARD', label: 'Debit card', icon: CreditCard },
+  { value: 'CASH', label: 'Cash', icon: Banknote },
+  { value: 'NETBANKING', label: 'Net banking', icon: Building },
+] as const;
+
 export function renderPaymentModeBadge(mode: PaymentMode) {
-  switch (mode) {
-    case 'UPI':
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-          <Smartphone className="w-3 h-3" /> UPI
-        </span>
-      );
-    case 'CREDIT_CARD':
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-violet-500/10 text-violet-400 border border-violet-500/20">
-          <CreditCard className="w-3 h-3" /> Credit Card
-        </span>
-      );
-    case 'DEBIT_CARD':
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20">
-          <CreditCard className="w-3 h-3" /> Debit Card
-        </span>
-      );
-    case 'CASH':
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-          <Banknote className="w-3 h-3" /> Cash
-        </span>
-      );
-    case 'NETBANKING':
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
-          <Building className="w-3 h-3" /> Netbanking
-        </span>
-      );
-    default:
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-slate-500/10 text-slate-400 border border-slate-500/20">
-          <Wallet className="w-3 h-3" /> {mode}
-        </span>
-      );
-  }
+  const option = paymentOptions.find((item) => item.value === mode);
+  const Icon = option?.icon ?? Wallet;
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] bg-[var(--raised)] px-2 py-0.5 text-xs font-medium text-[var(--ink)]">
+      <Icon className="size-3.5 text-[var(--accent)]" aria-hidden="true" /> {option?.label ?? mode}
+    </span>
+  );
 }

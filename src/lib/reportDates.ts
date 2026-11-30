@@ -25,3 +25,12 @@ export function completedMonthsBounds(now: Date, count: number) {
   const end = new Date(now.getFullYear(), now.getMonth(), 0);
   return { startDate: localDateKey(start), endDate: localDateKey(end) };
 }
+
+export function completedWeeksBounds(now: Date, count: number) {
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  const end = new Date(monday);
+  end.setDate(end.getDate() - 1);
+  const start = new Date(monday);
+  start.setDate(start.getDate() - count * 7);
+  return { startDate: localDateKey(start), endDate: localDateKey(end) };
+}

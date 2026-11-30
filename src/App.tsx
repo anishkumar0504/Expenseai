@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
 import { useAuth } from './context/AuthContext.js';
 import { useFinanceStore } from './store/useFinanceStore.js';
 import { Navbar, ActiveTab, workspacePages } from './components/Navbar.js';
@@ -28,6 +30,22 @@ export const App: React.FC = () => {
     setIsOpenAddExpenseModal(true);
   };
 
+  const lenis = useRef<Lenis | null>(null);
+  useEffect(() => {
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => {
+      lenis.current?.destroy();
+      lenis.current = motion.matches ? null : new Lenis({ autoRaf: true, allowNestedScroll: true, naiveDimensions: true, lerp: 0.12 });
+    };
+    update();
+    motion.addEventListener('change', update);
+    return () => {
+      motion.removeEventListener('change', update);
+      lenis.current?.destroy();
+      lenis.current = null;
+    };
+  }, []);
+
   useEffect(() => {
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
@@ -52,9 +70,8 @@ export const App: React.FC = () => {
   }, [initialize]);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
+    if (lenis.current) lenis.current.scrollTo(0, { immediate: true, force: true });
+    else window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [activeTab]);
 
   if (authLoading) {
